@@ -258,3 +258,18 @@ body {
     .navigation .nav-links a.active {
         background: #10428f;
     }
+
+/* Table headers: the portal purple (as the panel heading) instead of Bootstrap's black table-dark */
+.table-dark {
+    --bs-table-color: #fff;
+    --bs-table-bg: #9530a5;
+    --bs-table-border-color: #a957b5;
+    --bs-table-striped-bg: #9b3daa;
+    --bs-table-striped-color: #fff;
+    --bs-table-active-bg: #a04aae;
+    --bs-table-active-color: #fff;
+    --bs-table-hover-bg: #9b3daa;
+    --bs-table-hover-color: #fff;
+    color: var(--bs-table-color);
+    border-color: var(--bs-table-border-color);
+}

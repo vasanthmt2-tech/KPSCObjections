@@ -2,10 +2,10 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
 
     <style>
-        .dash-card { border: 1px solid #dee2e6; border-radius: .5rem; padding: 1rem 1.1rem; background: #fff; height: 100%; }
-        .dash-label { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #6c757d; }
-        .dash-value { font-size: 1.9rem; font-weight: 700; line-height: 1.2; margin-top: .25rem; font-variant-numeric: tabular-nums; }
-        .dash-sub { font-size: .85rem; color: #6c757d; margin-top: .2rem; }
+        .dash-card { border: 1px solid #dee2e6; border-radius: .5rem; padding: .45rem .75rem; background: #fff; height: 100%; }
+        .dash-label { font-size: 8pt; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #6c757d; }
+        .dash-value { font-size: 14pt; font-weight: 700; line-height: 1.15; margin-top: .1rem; font-variant-numeric: tabular-nums; }
+        .dash-sub { font-size: 8.6pt; color: #6c757d; margin-top: .05rem; }
         .dash-accent { border-top: 4px solid #0d6efd; }
         .dash-ok { border-top: 4px solid #198754; }
         .dash-warn { border-top: 4px solid #fd7e14; }
@@ -20,8 +20,9 @@
 
     <div class="container-fluid px-4 mt-4 mb-5">
 
-        <div class="d-flex flex-wrap align-items-center gap-3 mb-1">
-            <h2 class="h3 mb-0 me-auto">Dashboard</h2>
+        <h2 class="panel-heading">DASHBOARD</h2>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-3 mb-1">
 
             <asp:Panel ID="pnlExam" runat="server" CssClass="d-flex align-items-center gap-2">
                 <label class="form-label mb-0" for="<%= ddlExam.ClientID %>">Examination</label>
@@ -39,12 +40,6 @@
             Text="No examination has been set up yet." />
 
         <asp:Panel ID="pnlContent" runat="server">
-
-            <p class="text-muted mb-3">
-                <asp:Literal ID="litExamName" runat="server" /> ·
-                <asp:Label ID="lblAsOf" runat="server" /> ·
-                "Submitted" means the objection fee was paid successfully.
-            </p>
 
             <%-- Summary --%>
             <div class="row g-3">
@@ -90,8 +85,6 @@
                             <asp:Literal ID="litWindow" runat="server" />
                         </asp:Panel>
                         <div class="dash-sub"><asp:Literal ID="litWindowSub" runat="server" /></div>
-                        <asp:HyperLink ID="lnkEditWindow" runat="server" CssClass="small"
-                            Text="Change the window" />
                     </div>
                 </div>
             </div>

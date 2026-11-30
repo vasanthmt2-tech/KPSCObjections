@@ -5,7 +5,7 @@
 
     <div class="container mt-4">
 
-        <h2 class="h3">Upload Results</h2>
+        <h2 class="panel-heading">UPLOAD RESULTS</h2>
         <p class="text-muted">OMR results that candidates see after they log in. Upload one file per paper, or several smaller files: a candidate's paper uploaded again is replaced.</p>
 
         <div class="form-group mb-3">

@@ -5,7 +5,7 @@
 
     <div class="container mt-4">
 
-        <h2 class="h3">Upload Candidates</h2>
+        <h2 class="panel-heading">UPLOAD CANDIDATES</h2>
         <p class="text-muted">Candidates for the marks objection portal. They are kept separately from the answer key objection portal's candidates.</p>
 
         <div class="form-group mb-3">

@@ -3,7 +3,7 @@
 
     <div class="container mt-4 mb-5">
 
-        <h2 class="h3">Audit Trail</h2>
+        <h2 class="panel-heading">AUDIT TRAIL</h2>
         <p class="text-muted">
             Actions of admins: sign-ins (and failed ones), uploads, deletes, downloads,
             objection window changes and payment re-checks. Entries cannot be changed or deleted.
@@ -26,7 +26,7 @@
                 <label class="form-label mb-0" for="<%= ddlAction.ClientID %>">Action</label>
                 <asp:DropDownList ID="ddlAction" runat="server" CssClass="form-select" />
             </div>
-            <div class="col-12 col-md-3 d-flex gap-2">
+            <div class="col-12 col-md-3 d-flex flex-wrap gap-2">
                 <asp:Button ID="btnSearch" runat="server" Text="Show" CssClass="btn btn-primary"
                     CausesValidation="false" OnClick="btnSearch_Click" />
                 <asp:Button ID="btnReset" runat="server" Text="Last 7 days" CssClass="btn btn-outline-secondary"

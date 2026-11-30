@@ -86,9 +86,6 @@ namespace KPSCExamPortal.Admin.Marks
             if (!pnlContent.Visible)
                 return;
 
-            lblAsOf.Text = HttpUtility.HtmlEncode("As of " + DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt", CultureInfo.InvariantCulture));
-            litExamName.Text = HttpUtility.HtmlEncode(ddlExam.SelectedItem.Text);
-
             BindCards();
             BindSubjects();
             BindDaily();
@@ -175,7 +172,6 @@ namespace KPSCExamPortal.Admin.Marks
             litWindow.Text = Html(status);
             litWindowSub.Text = Html(detail);
             pnlWindowValue.CssClass = "dash-value " + css;
-            lnkEditWindow.NavigateUrl = "~/Admin/Objections/ObjectionWindow.aspx?exam=" + HttpUtility.UrlEncode(ExamCode) + "#marks-window";
         }
 
         // ---------------------------------------------------------------

@@ -3,7 +3,7 @@
     <link href="<%: ResolveUrl("~/css/Home.css") %>?v=1" rel="stylesheet" />
 
     <div class="home-page">
-        <h2 class="home-title">Administration</h2>
+        <h2 class="panel-heading">ADMINISTRATION</h2>
         <p class="home-intro">Every admin action is recorded in the audit trail.</p>
 
         <div class="home-cards">

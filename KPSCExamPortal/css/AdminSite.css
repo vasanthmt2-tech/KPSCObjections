@@ -245,3 +245,58 @@ body {
     .navigation .nav-links a.active {
         background: #10428f;
     }
+
+/* Page heading on every admin page: the same bar as OBJECTION DETAILS (css/Objection.css .panel-heading) */
+h2.panel-heading {
+    background-color: #9530a5;
+    color: white;
+    padding: 7px 8px;
+    margin: 0 0 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: normal;
+    line-height: 1.5;
+}
+
+/* Text size on every admin page (the sizes first used on the Objection Windows page):
+   10pt for text, tables, fields and buttons; 9pt for drop-down lists and small controls. */
+.body-content { font-size: 10pt; }
+.body-content .form-control,
+.body-content .btn,
+.body-content .table { font-size: inherit; }
+.body-content .form-select,
+.body-content .form-control-sm,
+.body-content .btn-sm { font-size: 9pt; }
+/* Every drop-down list is 9pt, like the Objection Windows page, whatever its class
+   (some upload pages style their lists as form-control) */
+.body-content select,
+.body-content select.form-control { font-size: 9pt; }
+/* Section headings inside a page (e.g. "1. Candidate details", "Results uploaded") */
+.body-content h3.h4,
+.body-content h3.h5 { font-size: 12pt; font-weight: bold; }
+
+/* Compact controls on every admin page, as on the Objection Windows page:
+   shorter text boxes, drop-down lists and buttons, and 9pt labels. */
+.body-content .form-control,
+.body-content .form-select { padding-top: .15rem; padding-bottom: .15rem; padding-left: .4rem; min-height: 0; }
+.body-content .form-control { padding-right: .4rem; }
+.body-content .form-select { padding-right: 1.8rem; background-position: right .4rem center; }
+.body-content .form-control::file-selector-button { padding: .15rem .5rem; margin: -.15rem .5rem -.15rem -.4rem; }
+.body-content .btn { padding: .2rem .6rem; }
+.body-content .btn-sm { padding: .15rem .5rem; }
+.body-content label:not(.small):not(.form-check-label) { font-size: 9pt; margin-bottom: .15rem; }
+
+/* Table headers: the portal purple (as the panel heading) instead of Bootstrap's black table-dark */
+.table-dark {
+    --bs-table-color: #fff;
+    --bs-table-bg: #9530a5;
+    --bs-table-border-color: #a957b5;
+    --bs-table-striped-bg: #9b3daa;
+    --bs-table-striped-color: #fff;
+    --bs-table-active-bg: #a04aae;
+    --bs-table-active-color: #fff;
+    --bs-table-hover-bg: #9b3daa;
+    --bs-table-hover-color: #fff;
+    color: var(--bs-table-color);
+    border-color: var(--bs-table-border-color);
+}

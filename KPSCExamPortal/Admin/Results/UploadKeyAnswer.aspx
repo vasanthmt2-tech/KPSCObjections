@@ -5,7 +5,7 @@
 
     <div class="container mt-4">
 
-        <h2 class="h3">Upload Final Key</h2>
+        <h2 class="panel-heading">UPLOAD FINAL KEY</h2>
         <p class="text-muted">The final key answers shown to candidates with their result. They are kept separately from the answer key objection portal's provisional key.</p>
 
         <div class="form-group mb-3">

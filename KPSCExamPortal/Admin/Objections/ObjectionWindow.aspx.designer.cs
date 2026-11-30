@@ -49,11 +49,6 @@ namespace KPSCExamPortal.Admin.Objections
         protected global::System.Web.UI.WebControls.Label lblKeyStatus;
 
         /// <summary>
-        /// lblKeyCurrent control.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblKeyCurrent;
-
-        /// <summary>
         /// txtKeyStartDate control.
         /// </summary>
         protected global::System.Web.UI.WebControls.TextBox txtKeyStartDate;
@@ -89,11 +84,6 @@ namespace KPSCExamPortal.Admin.Objections
         protected global::System.Web.UI.WebControls.Label lblMarksStatus;
 
         /// <summary>
-        /// lblMarksCurrent control.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblMarksCurrent;
-
-        /// <summary>
         /// txtMarksStartDate control.
         /// </summary>
         protected global::System.Web.UI.WebControls.TextBox txtMarksStartDate;
@@ -117,10 +107,5 @@ namespace KPSCExamPortal.Admin.Objections
         /// btnSaveMarks control.
         /// </summary>
         protected global::System.Web.UI.WebControls.Button btnSaveMarks;
-
-        /// <summary>
-        /// btnCancel control.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Button btnCancel;
     }
 }

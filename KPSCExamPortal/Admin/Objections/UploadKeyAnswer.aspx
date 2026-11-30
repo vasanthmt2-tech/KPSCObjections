@@ -5,7 +5,7 @@
 
     <div class="container mt-4">
 
-        <h2 class="h3">Upload Key Answers</h2>
+        <h2 class="panel-heading">UPLOAD KEY ANSWERS</h2>
 
         <div class="form-group mb-3">
             <label for="<%= ddlExamCode.ClientID %>">Examination</label>

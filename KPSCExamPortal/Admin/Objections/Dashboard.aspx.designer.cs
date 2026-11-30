@@ -18,8 +18,6 @@ namespace KPSCExamPortal.Admin.Objections
         protected global::System.Web.UI.WebControls.LinkButton btnRefresh;
         protected global::System.Web.UI.WebControls.Label lblNoExam;
         protected global::System.Web.UI.WebControls.Panel pnlContent;
-        protected global::System.Web.UI.WebControls.Literal litExamName;
-        protected global::System.Web.UI.WebControls.Label lblAsOf;
         protected global::System.Web.UI.WebControls.Literal litSubmitted;
         protected global::System.Web.UI.WebControls.Literal litSubmittedSub;
         protected global::System.Web.UI.WebControls.Literal litCollected;
@@ -33,7 +31,6 @@ namespace KPSCExamPortal.Admin.Objections
         protected global::System.Web.UI.WebControls.Panel pnlWindowValue;
         protected global::System.Web.UI.WebControls.Literal litWindow;
         protected global::System.Web.UI.WebControls.Literal litWindowSub;
-        protected global::System.Web.UI.WebControls.HyperLink lnkEditWindow;
         protected global::System.Web.UI.WebControls.Repeater rptSubjects;
         protected global::System.Web.UI.WebControls.Repeater rptTopQuestions;
         protected global::System.Web.UI.WebControls.Label lblNoTopQuestions;

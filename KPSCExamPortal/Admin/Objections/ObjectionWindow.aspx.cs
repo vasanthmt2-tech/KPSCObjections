@@ -37,7 +37,7 @@ namespace KPSCExamPortal.Admin.Objections
             public ObjectionKind Kind;
             public string Name;
             public TextBox StartDate, StartTime, EndDate, EndTime;
-            public Label Status, Current;
+            public Label Status;
         }
 
         private WindowCard Card(ObjectionKind kind)
@@ -48,14 +48,14 @@ namespace KPSCExamPortal.Admin.Objections
                     Kind = kind, Name = "marks objection",
                     StartDate = txtMarksStartDate, StartTime = txtMarksStartTime,
                     EndDate = txtMarksEndDate, EndTime = txtMarksEndTime,
-                    Status = lblMarksStatus, Current = lblMarksCurrent
+                    Status = lblMarksStatus
                 }
                 : new WindowCard
                 {
                     Kind = kind, Name = "answer key objection",
                     StartDate = txtKeyStartDate, StartTime = txtKeyStartTime,
                     EndDate = txtKeyEndDate, EndTime = txtKeyEndTime,
-                    Status = lblKeyStatus, Current = lblKeyCurrent
+                    Status = lblKeyStatus
                 };
         }
 
@@ -82,12 +82,6 @@ namespace KPSCExamPortal.Admin.Objections
         }
 
         protected void ddlExam_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            ShowMessage("", true);
-            LoadWindows();
-        }
-
-        protected void btnCancel_Click(object sender, EventArgs e)
         {
             ShowMessage("", true);
             LoadWindows();
@@ -251,7 +245,6 @@ namespace KPSCExamPortal.Admin.Objections
 
             card.Status.Text = HttpUtility.HtmlEncode(status);
             card.Status.CssClass = css;
-            card.Current.Text = HttpUtility.HtmlEncode(Show(start) + "  to  " + Show(end));
         }
 
         private static DateTime? DateOrNull(object value)

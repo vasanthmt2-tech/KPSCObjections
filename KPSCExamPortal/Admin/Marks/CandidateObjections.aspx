@@ -5,7 +5,7 @@
 
     <div class="container mt-4">
 
-        <h2 class="h3">Candidate Objections</h2>
+        <h2 class="panel-heading">CANDIDATE OBJECTIONS</h2>
         <p class="text-muted">Marks objections submitted by candidates.</p>
 
         <%-- Search: Enter in the box runs the search --%>
