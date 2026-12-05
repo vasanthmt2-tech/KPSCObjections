@@ -28,6 +28,7 @@ namespace KPSCExamPortal.Security
         public const string DownloadObjectionsExcel = "Download objections Excel";
         public const string DownloadObjectionsZip = "Download objection documents";
         public const string RecheckPayments = "Re-check pending payments";
+        public const string SbiConnectionCheck = "SBI connection check";
         public const string ViewCandidateObjections = "View candidate objections";
         public const string ChangeObjectionWindow = "Change objection window";
         public const string DownloadAuditTrail = "Download audit trail";

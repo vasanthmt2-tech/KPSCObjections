@@ -224,6 +224,7 @@
   <ItemGroup>
     <Content Include="Admin.Master" />
     <Content Include="Admin\AuditTrail.aspx" />
+    <Content Include="Admin\SbiConnectionCheck.aspx" />
     <Content Include="Admin\Default.aspx" />
     <Content Include="Admin\Login.aspx" />
     <Content Include="Admin\Marks\AdminObjection.aspx" />
@@ -307,6 +308,13 @@
     </Compile>
     <Compile Include="Admin\AuditTrail.aspx.designer.cs">
       <DependentUpon>AuditTrail.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\SbiConnectionCheck.aspx.cs">
+      <DependentUpon>SbiConnectionCheck.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\SbiConnectionCheck.aspx.designer.cs">
+      <DependentUpon>SbiConnectionCheck.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\Default.aspx.cs">
       <DependentUpon>Default.aspx</DependentUpon>
@@ -484,6 +492,7 @@
     <Compile Include="Results\XlsxRowReader.cs" />
     <Compile Include="PortalModules.cs" />
     <Compile Include="Security\AdminAudit.cs" />
+    <Compile Include="Security\OutboundTls.cs" />
     <Compile Include="Security\AdminAuth.cs" />
     <Compile Include="Security\AppLog.cs" />
     <Compile Include="Security\AuthSession.cs" />

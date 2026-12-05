@@ -52,6 +52,9 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 - [ ] A missing page shows the portal's Not Found page.
 - [ ] Candidate login: the OTP SMS arrives.
 - [ ] Admin login works; Objection Window page shows both windows with the right dates.
+- [ ] Admin home > **SBI ePay Connection Check** > Run check: the summary is green
+      ("The server can reach SBI ePay"). If not, the rows marked Problem say whether
+      the data centre (DNS, port 443, firewall/proxy) or Windows TLS settings block SBI.
 - [ ] **One real ₹50 test payment:** it returns to the portal and shows as paid
       (not left pending). If it stays pending, check `SBIDoubleVerificationUrl`.
 - [ ] `App_Data\logs`: no errors, and no `WARN SMSUrl is not https` (if an https

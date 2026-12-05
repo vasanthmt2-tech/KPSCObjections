@@ -700,7 +700,7 @@ namespace KPSCExamPortal
 
         private string SendSingleSMS(string username, string password, string senderid, string mobileNo, string message, string secureKey, string templateid)
         {
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            KPSCExamPortal.Security.OutboundTls.Ensure();
 
             HttpWebRequest request =
                 (HttpWebRequest)WebRequest.Create(ConfigurationManager.AppSettings["SMSUrl"]);

@@ -14,6 +14,7 @@
                     <li><a href="~/Admin/UploadCandidates.aspx" runat="server">Upload Candidates and Version Codes</a></li>
                     <li><a href="~/Admin/Objections/ObjectionWindow.aspx" runat="server">Objection Windows (key answers and marks)</a></li>
                     <li><a href="~/Admin/AuditTrail.aspx" runat="server">Audit Trail</a></li>
+                    <li><a href="~/Admin/SbiConnectionCheck.aspx" runat="server">SBI ePay Connection Check</a></li>
                 </ul>
             </div>
 

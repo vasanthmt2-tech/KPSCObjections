@@ -1,0 +1,472 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Configuration;
+using System.Globalization;
+using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Principal;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Web;
+using Microsoft.Win32;
+using KPSCExamPortal.Payments;
+using KPSCExamPortal.Security;
+
+namespace KPSCExamPortal.Admin
+{
+    /// <summary>
+    /// Admin page that tests, from the web server itself, the connection the portal
+    /// uses for SBI ePay's status query: DNS, TCP 443, TLS 1.2 and TLS 1.3 handshakes,
+    /// the Windows cipher-suite and protocol policy, the proxy, and the status query
+    /// through the portal's own code. For servers where no shell is available.
+    /// Read-only: it pays nothing and changes nothing; each run is audited.
+    /// </summary>
+    public partial class SbiConnectionCheck : AdminPage
+    {
+        private const int TimeoutMs = 15000;
+        private const int Port = 443;
+
+        // TLS 1.2 cipher suites SBI ePay accepts (checked 5-Dec-2026); TLS 1.3 is also accepted.
+        private static readonly string[] SbiTls12Suites =
+        {
+            "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+            "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        };
+
+        private static readonly Regex OrderPattern = new Regex(@"^K\d{19}$", RegexOptions.CultureInvariant);
+
+        private sealed class Row
+        {
+            public string Check;
+            public bool? Ok;     // null: information only
+            public string Result;
+        }
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+        }
+
+        protected void btnRun_Click(object sender, EventArgs e)
+        {
+            lblError.Text = "";
+
+            string orderNo = (txtOrderNo.Text ?? "").Trim().ToUpperInvariant();
+
+            if (orderNo.Length > 0 && !OrderPattern.IsMatch(orderNo))
+            {
+                lblError.Text = "An order number is K followed by 19 digits, for example K2612051318337389835.";
+                pnlResult.Visible = false;
+                return;
+            }
+
+            Uri statusUrl;
+
+            try
+            {
+                statusUrl = new Uri(ConfigurationManager.AppSettings["SBIDoubleVerificationUrl"] ?? "");
+            }
+            catch (UriFormatException)
+            {
+                lblError.Text = "SBIDoubleVerificationUrl in Web.config is not a valid address.";
+                pnlResult.Visible = false;
+                return;
+            }
+
+            string host = statusUrl.Host;
+            List<Row> rows = new List<Row>();
+
+            rows.Add(Info("This server", Environment.OSVersion.VersionString + " (" + OsName() + "), .NET CLR " +
+                Environment.Version + ", app pool account " + AppPoolAccount()));
+            rows.Add(Info("Portal TLS setting", ServicePointManager.SecurityProtocol.ToString() +
+                (ServicePointManager.SecurityProtocol == SecurityProtocolType.SystemDefault
+                    ? " (Windows chooses: TLS 1.3 or 1.2)" : "")));
+            rows.Add(ProxyCheck(statusUrl));
+            rows.Add(ProtocolPolicy("TLS 1.2"));
+            rows.Add(ProtocolPolicy("TLS 1.3"));
+            rows.Add(CipherPolicy());
+
+            IPAddress[] addresses;
+            Row dns = DnsCheck(host, out addresses);
+            rows.Add(dns);
+
+            bool tcpOk = false, tls12Ok = false, tls13Ok = false, queryOk = false;
+
+            if (addresses != null && addresses.Length > 0)
+            {
+                Row tcp = TcpCheck(host, addresses[0]);
+                rows.Add(tcp);
+                tcpOk = tcp.Ok == true;
+
+                if (tcpOk)
+                {
+                    Row t12 = TlsCheck("TLS 1.2 handshake", host, addresses[0], SslProtocols.Tls12);
+                    Row t13 = TlsCheck("TLS 1.3 handshake", host, addresses[0], (SslProtocols)OutboundTls.Tls13);
+                    rows.Add(t12);
+                    rows.Add(t13);
+                    tls12Ok = t12.Ok == true;
+                    tls13Ok = t13.Ok == true;
+                }
+            }
+
+            Row query = StatusQueryCheck(orderNo);
+            rows.Add(query);
+            queryOk = query.Ok == true;
+
+            string summary = Summary(dns.Ok == true, tcpOk, tls12Ok, tls13Ok, queryOk, host);
+
+            litSummary.Text = summary;
+            divSummary.Attributes["class"] = "alert mb-3 " + (queryOk ? "alert-success" : "alert-danger");
+            litTable.Text = Render(rows);
+            pnlResult.Visible = true;
+
+            AdminAudit.Record(Context, AdminAudit.SbiConnectionCheck,
+                (orderNo.Length > 0 ? "Order " + orderNo + ": " : "") + summary);
+        }
+
+        // ---------------------------------------------------------------
+        // Checks
+        // ---------------------------------------------------------------
+
+        private static Row ProxyCheck(Uri url)
+        {
+            try
+            {
+                IWebProxy proxy = WebRequest.DefaultWebProxy;
+
+                if (proxy == null || proxy.IsBypassed(url))
+                    return Info("Proxy", "None: the portal connects to SBI directly.");
+
+                return Info("Proxy", "The portal connects through " + proxy.GetProxy(url) +
+                    ". The handshake checks below connect directly, so they can fail while the status query works.");
+            }
+            catch (Exception ex)
+            {
+                return Info("Proxy", "Could not be read: " + Describe(ex));
+            }
+        }
+
+        private static Row ProtocolPolicy(string protocol)
+        {
+            string path = @"SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\" + protocol + @"\Client";
+
+            try
+            {
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(path))
+                {
+                    if (key == null)
+                        return Info(protocol + " (Windows setting)", "Not configured: Windows default (on).");
+
+                    object enabled = key.GetValue("Enabled");
+                    object disabledByDefault = key.GetValue("DisabledByDefault");
+                    bool off = (enabled is int && (int)enabled == 0) ||
+                               (disabledByDefault is int && (int)disabledByDefault == 1);
+
+                    return new Row
+                    {
+                        Check = protocol + " (Windows setting)",
+                        Ok = !off,
+                        Result = (off ? "Switched OFF for outgoing connections" : "On") +
+                                 " (Enabled=" + (enabled ?? "not set") + ", DisabledByDefault=" + (disabledByDefault ?? "not set") + ")."
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                return Info(protocol + " (Windows setting)", "Could not be read: " + Describe(ex));
+            }
+        }
+
+        private static Row CipherPolicy()
+        {
+            const string path = @"SOFTWARE\Policies\Microsoft\Cryptography\Configuration\SSL\00010002";
+
+            try
+            {
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(path))
+                {
+                    object value = key == null ? null : key.GetValue("Functions");
+
+                    if (value == null)
+                        return Info("Cipher suite policy", "No group policy list: Windows defaults, which include the suites SBI needs.");
+
+                    string list = value is string[] ? string.Join(",", (string[])value) : value.ToString();
+                    List<string> missing = new List<string>();
+
+                    foreach (string suite in SbiTls12Suites)
+                    {
+                        if (list.IndexOf(suite, StringComparison.OrdinalIgnoreCase) < 0)
+                            missing.Add(suite);
+                    }
+
+                    return new Row
+                    {
+                        Check = "Cipher suite policy",
+                        Ok = missing.Count < SbiTls12Suites.Length,
+                        Result = missing.Count == 0
+                            ? "Group policy list includes the TLS 1.2 suites SBI accepts."
+                            : "Group policy list is missing " + string.Join(" and ", missing) +
+                              (missing.Count == SbiTls12Suites.Length ? " (none of the TLS 1.2 suites SBI accepts)." : ".")
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                return Info("Cipher suite policy", "Could not be read: " + Describe(ex));
+            }
+        }
+
+        private static Row DnsCheck(string host, out IPAddress[] addresses)
+        {
+            addresses = null;
+
+            try
+            {
+                addresses = Dns.GetHostAddresses(host);
+                List<string> list = new List<string>();
+
+                foreach (IPAddress a in addresses)
+                    list.Add(a.ToString());
+
+                return new Row { Check = "Name lookup (DNS)", Ok = addresses.Length > 0, Result = host + " = " + string.Join(", ", list) };
+            }
+            catch (Exception ex)
+            {
+                return new Row { Check = "Name lookup (DNS)", Ok = false, Result = host + ": " + Describe(ex) };
+            }
+        }
+
+        private static Row TcpCheck(string host, IPAddress address)
+        {
+            string label = "Network connection (port " + Port + ")";
+
+            try
+            {
+                using (TcpClient tcp = Connect(address))
+                {
+                    if (tcp == null)
+                        return new Row { Check = label, Ok = false, Result = "No answer from " + address + " within " + TimeoutMs / 1000 + " s: the connection is blocked or dropped on the way." };
+
+                    return new Row { Check = label, Ok = true, Result = "Connected to " + host + " (" + address + ")." };
+                }
+            }
+            catch (Exception ex)
+            {
+                return new Row { Check = label, Ok = false, Result = Describe(ex) };
+            }
+        }
+
+        private static Row TlsCheck(string label, string host, IPAddress address, SslProtocols protocols)
+        {
+            try
+            {
+                using (TcpClient tcp = Connect(address))
+                {
+                    if (tcp == null)
+                        return new Row { Check = label, Ok = false, Result = "No network connection within " + TimeoutMs / 1000 + " s." };
+
+                    using (SslStream ssl = new SslStream(tcp.GetStream(), false))
+                    {
+                        ssl.ReadTimeout = TimeoutMs;
+                        ssl.WriteTimeout = TimeoutMs;
+                        ssl.AuthenticateAsClient(host, null, protocols, true);
+
+                        string subject = ssl.RemoteCertificate != null ? ssl.RemoteCertificate.Subject : "";
+                        Match cn = Regex.Match(subject, @"CN=([^,]+)");
+
+                        return new Row
+                        {
+                            Check = label,
+                            Ok = true,
+                            Result = "Works: " + ProtocolName(ssl.SslProtocol) + ", " + ssl.CipherAlgorithm + " " + ssl.CipherStrength +
+                                     "-bit, key exchange " + KeyExchangeName(ssl.KeyExchangeAlgorithm) +
+                                     "; certificate " + (cn.Success ? cn.Groups[1].Value : subject) + "."
+                        };
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return new Row { Check = label, Ok = false, Result = Describe(ex) };
+            }
+        }
+
+        private static Row StatusQueryCheck(string orderNo)
+        {
+            const string label = "Status query (the portal's own code)";
+            string order = orderNo.Length > 0 ? orderNo : "K" + new string('0', 19);
+            decimal amount = 0;
+
+            try
+            {
+                PaymentInfo payment = orderNo.Length > 0 ? PaymentService.Find(orderNo) : null;
+                amount = payment != null ? payment.Amount : ObjectionRules.Fee;
+
+                SbiResult result = SbiEpay.QueryStatus(order, amount);
+
+                return new Row
+                {
+                    Check = label,
+                    Ok = true,
+                    Result = "SBI answered for " + order + ": " + result.Raw
+                };
+            }
+            catch (Exception ex)
+            {
+                return new Row { Check = label, Ok = false, Result = "For " + order + ": " + Describe(ex) };
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // Helpers
+        // ---------------------------------------------------------------
+
+        /// <summary>A connected client, or null when there is no answer within the timeout.</summary>
+        private static TcpClient Connect(IPAddress address)
+        {
+            TcpClient tcp = new TcpClient(address.AddressFamily);
+
+            try
+            {
+                IAsyncResult connect = tcp.BeginConnect(address, Port, null, null);
+
+                if (!connect.AsyncWaitHandle.WaitOne(TimeoutMs))
+                {
+                    tcp.Close();
+                    return null;
+                }
+
+                tcp.EndConnect(connect);
+                tcp.ReceiveTimeout = TimeoutMs;
+                tcp.SendTimeout = TimeoutMs;
+                return tcp;
+            }
+            catch
+            {
+                tcp.Close();
+                throw;
+            }
+        }
+
+        private static string Summary(bool dnsOk, bool tcpOk, bool tls12Ok, bool tls13Ok, bool queryOk, string host)
+        {
+            if (queryOk)
+                return "The server can reach SBI ePay: payments can be checked. (A FAIL or \"No Records Found\" " +
+                       "in SBI's answer is about the order, not the connection.)";
+
+            if (!dnsOk)
+                return "The server cannot look up " + host + ". Ask the data centre to allow DNS lookups for it, or to set its DNS server.";
+
+            if (!tcpOk)
+                return "The server cannot open a connection to " + host + " on port " + Port +
+                       ". Ask the data centre to allow outgoing HTTPS (port 443) from this server to " + host + ".";
+
+            if (!tls12Ok && !tls13Ok)
+                return "The connection opens but is cut during the secure (TLS) handshake. Most likely a data-centre " +
+                       "firewall or proxy inspecting HTTPS, or Windows TLS settings: see the rows marked Problem.";
+
+            return "The secure connection works, but the status query fails: see its row. If a proxy is listed, " +
+                   "the data centre must allow " + host + " through it.";
+        }
+
+        private static string Render(List<Row> rows)
+        {
+            StringBuilder sb = new StringBuilder();
+            sb.Append("<table class=\"table table-sm table-bordered align-middle\"><thead><tr>")
+              .Append("<th style=\"width:22%\">Check</th><th style=\"width:10%\">Status</th><th>Result</th>")
+              .Append("</tr></thead><tbody>");
+
+            foreach (Row r in rows)
+            {
+                string status = r.Ok == null ? "<span class=\"text-muted\">Info</span>"
+                              : r.Ok == true ? "<span class=\"text-success fw-bold\">OK</span>"
+                              : "<span class=\"text-danger fw-bold\">Problem</span>";
+
+                sb.Append("<tr><td>").Append(HttpUtility.HtmlEncode(r.Check)).Append("</td><td>")
+                  .Append(status).Append("</td><td style=\"word-break:break-word\">")
+                  .Append(HttpUtility.HtmlEncode(r.Result)).Append("</td></tr>");
+            }
+
+            return sb.Append("</tbody></table>").ToString();
+        }
+
+        /// <summary>Messages of the whole exception chain, with socket and Windows error codes.</summary>
+        private static string Describe(Exception ex)
+        {
+            List<string> parts = new List<string>();
+
+            for (Exception e = ex; e != null; e = e.InnerException)
+            {
+                string part = e.GetType().Name + ": " + e.Message;
+
+                SocketException se = e as SocketException;
+                if (se != null)
+                    part += " [socket error " + se.SocketErrorCode + "]";
+                else
+                {
+                    Win32Exception we = e as Win32Exception;
+                    if (we != null)
+                        part += " [Windows error 0x" + we.NativeErrorCode.ToString("X8", CultureInfo.InvariantCulture) + "]";
+                }
+
+                WebException web = e as WebException;
+                if (web != null)
+                    part += " [" + web.Status + "]";
+
+                parts.Add(part);
+            }
+
+            return string.Join(" -> ", parts);
+        }
+
+        private static string ProtocolName(SslProtocols p)
+        {
+            return (int)p == OutboundTls.Tls13 ? "TLS 1.3" : p == SslProtocols.Tls12 ? "TLS 1.2" : p.ToString();
+        }
+
+        private static string KeyExchangeName(ExchangeAlgorithmType t)
+        {
+            switch ((int)t)
+            {
+                case 44550: return "ECDHE";
+                case 43522: return "DHE";
+                case 0: return "(part of the TLS 1.3 suite)";
+                default: return t.ToString();
+            }
+        }
+
+        private static string OsName()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                {
+                    return key == null ? "?" : key.GetValue("ProductName") + " build " + key.GetValue("CurrentBuild");
+                }
+            }
+            catch
+            {
+                return "?";
+            }
+        }
+
+        private static string AppPoolAccount()
+        {
+            try
+            {
+                return WindowsIdentity.GetCurrent().Name;
+            }
+            catch
+            {
+                return "?";
+            }
+        }
+
+        private static Row Info(string check, string result)
+        {
+            return new Row { Check = check, Ok = null, Result = result };
+        }
+    }
+}

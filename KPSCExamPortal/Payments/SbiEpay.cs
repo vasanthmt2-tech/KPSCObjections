@@ -170,7 +170,7 @@ namespace KPSCExamPortal.Payments
         /// <summary>Asks SBI ePay for the authoritative status of an order.</summary>
         public static SbiResult QueryStatus(string orderNo, decimal amount)
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            OutboundTls.Ensure();
 
             // queryRequest = ATRN(optional)|Merchant ID|Merchant Order Number|Amount
             string body =
