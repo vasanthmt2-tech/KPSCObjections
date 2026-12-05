@@ -6,6 +6,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Web;
+using KPSCExamPortal.Security;
 
 namespace KPSCExamPortal.Payments
 {
@@ -73,8 +74,8 @@ namespace KPSCExamPortal.Payments
     }
 
     /// <summary>
-    /// SBI ePay aggregator-hosted integration, per Merchant Integration Guide 2.3.7
-    /// and the .NET test kit (AES256.cs).
+    /// SBI ePay aggregator-hosted integration, per Merchant Integration Guide 2.3.7.
+    /// Encryption: see Encrypt / Decrypt below (not the .NET test kit's AES256.cs).
     /// </summary>
     public static class SbiEpay
     {
@@ -129,7 +130,7 @@ namespace KPSCExamPortal.Payments
                 Setting("SBIAccessMedium"),
                 Setting("SBITransactionSource"));
 
-            return new AES256().Encrypt(plain, EncryptionKey());
+            return Encrypt(plain);
         }
 
         // ---------------------------------------------------------------
@@ -144,7 +145,7 @@ namespace KPSCExamPortal.Payments
         /// </summary>
         public static SbiResult ParseEncryptedResponse(string encrypted)
         {
-            string plain = new AES256().Decrypt(encrypted, EncryptionKey());
+            string plain = Decrypt(encrypted);
             string[] f = plain.Split('|');
 
             SbiResult r = new SbiResult { Raw = plain };
@@ -271,6 +272,84 @@ namespace KPSCExamPortal.Payments
         }
 
         // ---------------------------------------------------------------
+        // Encryption
+        // ---------------------------------------------------------------
+
+        // SBIEncryptionKey is the original Merchant Encryption Key (MEK): base64 text of a
+        // 16-byte AES-128 key. (SBI's merchant panel shows it encrypted; "Steps to get the
+        // merchant encryption key" decrypts that with SBI's key-encryption key.)
+        //
+        // SBI ePay production reads requests encrypted with AES-128-ECB, PKCS7 padding,
+        // key = the base64-decoded MEK, sent as base64. Checked 5-Dec-2026 for merchant
+        // 1002198: that request was accepted, while the .NET kit's AES256.cs method (CBC,
+        // key and IV = first 16 characters of the key text) got "No Valid User Session".
+
+        /// <summary>Encrypts a request packet for SBI ePay.</summary>
+        public static string Encrypt(string plain)
+        {
+            using (Aes aes = NewAes())
+            using (ICryptoTransform t = aes.CreateEncryptor())
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(plain);
+                return Convert.ToBase64String(t.TransformFinalBlock(bytes, 0, bytes.Length));
+            }
+        }
+
+        /// <summary>
+        /// Decrypts a reply from SBI ePay. Replies are expected in the same format as requests;
+        /// as that has not yet been seen from production, the kit's AES256.cs format is
+        /// accepted too, and a log line says which one was used.
+        /// </summary>
+        public static string Decrypt(string encrypted)
+        {
+            byte[] data = Convert.FromBase64String((encrypted ?? "").Trim());
+
+            try
+            {
+                using (Aes aes = NewAes())
+                using (ICryptoTransform t = aes.CreateDecryptor())
+                {
+                    return Encoding.UTF8.GetString(t.TransformFinalBlock(data, 0, data.Length));
+                }
+            }
+            catch (CryptographicException)
+            {
+                string plain = new AES256().Decrypt(Convert.ToBase64String(data), EncryptionKey());
+                AppLog.Write("INFO", "SBI ePay reply was in the kit's AES256.cs format (CBC), not ECB.");
+                return plain;
+            }
+        }
+
+        private static Aes NewAes()
+        {
+            byte[] key;
+
+            try
+            {
+                key = Convert.FromBase64String(EncryptionKey());
+            }
+            catch (FormatException)
+            {
+                throw new ConfigurationErrorsException(
+                    "SBIEncryptionKey must be the original Merchant Encryption Key (base64 text).");
+            }
+
+            if (key.Length != 16 && key.Length != 24 && key.Length != 32)
+            {
+                throw new ConfigurationErrorsException(
+                    "SBIEncryptionKey must be the original Merchant Encryption Key: base64 text of a " +
+                    "16-byte key (24 characters). The key shown on SBI's 'View / Display Merchant Key' " +
+                    "page is the encrypted form; see SBI's 'Steps to get the merchant encryption key'.");
+            }
+
+            Aes aes = Aes.Create();
+            aes.Mode = CipherMode.ECB;
+            aes.Padding = PaddingMode.PKCS7;
+            aes.Key = key;
+            return aes;
+        }
+
+        // ---------------------------------------------------------------
         // Helpers
         // ---------------------------------------------------------------
 
@@ -285,7 +364,7 @@ namespace KPSCExamPortal.Payments
                     "SBIEncryptionKey is not set in appSettings.secrets.config.");
             }
 
-            return key;
+            return key.Trim();
         }
 
         private static string Setting(string key)

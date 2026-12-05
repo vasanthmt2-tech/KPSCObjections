@@ -1,4 +1,4 @@
-<%@ Page Title="Result - OMR Result Portal" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Result.aspx.cs" Inherits="KPSCExamPortal.Results.Result" %>
+<%@ Page Title="Result - Examination Portal" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Result.aspx.cs" Inherits="KPSCExamPortal.Results.Result" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <link href="<%: ResolveUrl("~/css/Result.css?v=6") %>" rel="stylesheet" />
 

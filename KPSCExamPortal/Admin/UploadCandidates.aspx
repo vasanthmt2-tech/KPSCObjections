@@ -6,7 +6,7 @@
     <div class="container mt-4">
 
         <h2 class="panel-heading">UPLOAD CANDIDATES</h2>
-        <p class="text-muted">Candidates for the marks objection portal. They are kept separately from the answer key objection portal's candidates.</p>
+        <p class="text-muted">Candidates for marks objections. They are kept separately from the answer key objection candidates.</p>
 
         <div class="form-group mb-3">
             <label for="<%= ddlExamCode.ClientID %>">Examination</label>

@@ -4,8 +4,58 @@
     {
       "name": "kpsc-objections",
       "runtimeExecutable": "C:\\Program Files\\IIS Express\\iisexpress.exe",
-      "runtimeArgs": ["/path:C:\\Users\\KPSC\\source\\repos\\KPSCObjections\\KPSCObjections", "/port:8099"],
+      "runtimeArgs": [
+        "/path:C:\\Users\\KPSC\\source\\repos\\KPSCObjections\\KPSCObjections",
+        "/port:8099"
+      ],
       "port": 8099
+    },
+    {
+      "name": "kpsc-marks-objection",
+      "runtimeExecutable": "C:\\Program Files\\IIS Express\\iisexpress.exe",
+      "runtimeArgs": [
+        "/path:C:\\Users\\KPSC\\source\\repos\\KPSCObjections\\KPSCMarksObjection",
+        "/port:8100"
+      ],
+      "port": 8100
+    },
+    {
+      "name": "kpsc-omr-result",
+      "runtimeExecutable": "C:\\Program Files\\IIS Express\\iisexpress.exe",
+      "runtimeArgs": [
+        "/path:C:\\Users\\KPSC\\source\\repos\\KPSCObjections\\KPSCOmrResult",
+        "/port:8101"
+      ],
+      "port": 8101
+    },
+    {
+      "name": "kpsc-exam-portal",
+      "runtimeExecutable": "C:\\Program Files\\IIS Express\\iisexpress.exe",
+      "runtimeArgs": [
+        "/path:C:\\Users\\KPSC\\source\\repos\\KPSCObjections\\KPSCExamPortal",
+        "/port:8102"
+      ],
+      "port": 8102
+    },
+    {
+      "name": "transferservices-iis",
+      "runtimeExecutable": "C:\\Program Files\\IIS Express\\iisexpress.exe",
+      "runtimeArgs": [
+        "/path:C:\\Vasanth\\EASE-27Jan2017_SecurityAudit_MantraDevice - Copy -WebTwain\\TransferServices",
+        "/port:18305",
+        "/clr:v4.0"
+      ],
+      "port": 18305
+    },
+    {
+      "name": "eascanweb-iis",
+      "runtimeExecutable": "C:\\Program Files\\IIS Express\\iisexpress.exe",
+      "runtimeArgs": [
+        "/path:C:\\Vasanth\\EASE-27Jan2017_SecurityAudit_MantraDevice - Copy -WebTwain\\EAScanWeb",
+        "/port:8137",
+        "/clr:v4.0"
+      ],
+      "port": 8137
     }
   ]
 }

@@ -310,9 +310,9 @@ namespace KPSCObjections
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Trace.TraceError("Supporting PDF rejected for " + ssen.RegNo + ": " + ex.Message);
+                    AppLog.Write("WARN", "Supporting PDF refused for " + ssen.RegNo + " from " + Request.UserHostAddress + ": " + ex.Message);
                     Alert("This PDF could not be processed. Please upload a PDF of up to " +
-                          PdfSanitizer.DefaultMaxPages + " pages that is not password-protected, " +
+                          PdfSanitizer.DefaultMaxPages + " pages that is not password-protected and has no oversized images, " +
                           "or add the objection without a document.");
                     return;
                 }

@@ -151,6 +151,8 @@ namespace KPSCExamPortal.Security
                 if (source.PageCount > maxPages)
                     throw new InvalidDataException("The PDF has more than " + maxPages + " pages.");
 
+                CheckImageSizes(source);
+
                 Note(result, source.Internals.Catalog, "document");
 
                 foreach (PdfPage page in source.Pages)
@@ -204,6 +206,49 @@ namespace KPSCExamPortal.Security
 
             result.Removed = result.Removed.Distinct().ToList();
             return result;
+        }
+
+        /// <summary>Largest width or height allowed for one image, in pixels.</summary>
+        public const long MaxImageSide = 30000;
+
+        /// <summary>Largest image allowed, in pixels (150 megapixels; a 200 MP phone photo is the extreme).</summary>
+        public const long MaxImagePixels = 150L * 1000 * 1000;
+
+        /// <summary>Largest total of all images in one file, in pixels.</summary>
+        public const long MaxTotalImagePixels = 600L * 1000 * 1000;
+
+        /// <summary>
+        /// Refuses "decompression bombs": a tiny file holding an image declared
+        /// huge (e.g. 64,250 x 64,250 pixels in 5 KB), which takes gigabytes of
+        /// memory when any viewer or library draws it. Every image object in the
+        /// file is checked, used or not, by its declared /Width and /Height.
+        /// </summary>
+        private static void CheckImageSizes(PdfDocument source)
+        {
+            long total = 0;
+
+            foreach (PdfObject obj in source.Internals.GetAllObjects())
+            {
+                PdfDictionary dict = obj as PdfDictionary;
+
+                if (dict == null || dict.Elements.GetName("/Subtype") != "/Image")
+                    continue;
+
+                long width = dict.Elements.GetInteger("/Width");
+                long height = dict.Elements.GetInteger("/Height");
+
+                if (width <= 0 || height <= 0 || width > MaxImageSide || height > MaxImageSide ||
+                    width * height > MaxImagePixels)
+                {
+                    throw new InvalidDataException("The PDF has an image of " + width + " x " + height +
+                                                   " pixels, larger than allowed.");
+                }
+
+                total += width * height;
+
+                if (total > MaxTotalImagePixels)
+                    throw new InvalidDataException("The PDF's images are larger in total than allowed.");
+            }
         }
 
         /// <summary>Records the document-level active content that is being left behind.</summary>

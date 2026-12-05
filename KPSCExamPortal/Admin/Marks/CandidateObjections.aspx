@@ -1,4 +1,4 @@
-<%@ Page Title="Candidate Objections - Marks Objection Portal" Language="C#" MasterPageFile="~/Admin.Master" AutoEventWireup="true" CodeBehind="CandidateObjections.aspx.cs" Inherits="KPSCExamPortal.Admin.Marks.CandidateObjections" %>
+<%@ Page Title="Candidate Objections - Examination Portal" Language="C#" MasterPageFile="~/Admin.Master" AutoEventWireup="true" CodeBehind="CandidateObjections.aspx.cs" Inherits="KPSCExamPortal.Admin.Marks.CandidateObjections" %>
 <asp:Content ID="Content1"
     ContentPlaceHolderID="MainContent"
     runat="server">

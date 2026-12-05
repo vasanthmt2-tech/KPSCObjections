@@ -559,7 +559,38 @@
     </PropertyGroup>
     <Error Condition="!Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
   </Target>
-  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+  <!--
+    Publishing: the published folder must run on its own.
+      - connectionStrings.config and appSettings.secrets.config are kept out of git,
+        so they are not project content; they are copied when they exist here.
+        Edit them on the server for that server's database and gateway.
+      - App_Data\logs and UploadedKeyAnswers are written by the portal at run time
+        and are empty in a fresh copy, so they are created in the published folder.
+        Their uploaded files and logs are never published.
+  -->
+  <PropertyGroup>
+    <CopyAllFilesToSingleFolderForPackageDependsOn>$(CopyAllFilesToSingleFolderForPackageDependsOn);KpscPublishConfigFiles</CopyAllFilesToSingleFolderForPackageDependsOn>
+    <CopyAllFilesToSingleFolderForMsdeployDependsOn>$(CopyAllFilesToSingleFolderForMsdeployDependsOn);KpscPublishConfigFiles</CopyAllFilesToSingleFolderForMsdeployDependsOn>
+  </PropertyGroup>
+  <Target Name="KpscPublishConfigFiles">
+    <ItemGroup>
+      <FilesForPackagingFromProject Include="connectionStrings.config" Condition="Exists('connectionStrings.config')">
+        <DestinationRelativePath>connectionStrings.config</DestinationRelativePath>
+      </FilesForPackagingFromProject>
+      <FilesForPackagingFromProject Include="appSettings.secrets.config" Condition="Exists('appSettings.secrets.config')">
+        <DestinationRelativePath>appSettings.secrets.config</DestinationRelativePath>
+      </FilesForPackagingFromProject>
+    </ItemGroup>
+    <Warning Condition="!Exists('connectionStrings.config')" Text="connectionStrings.config is missing; the published portal will not start until one is added (see connectionStrings.config.example)." />
+    <Warning Condition="!Exists('appSettings.secrets.config')" Text="appSettings.secrets.config is missing; OTP SMS and payments will not work until one is added (see appSettings.secrets.config.example)." />
+  </Target>
+  <Target Name="KpscPackageFolders" AfterTargets="CopyAllFilesToSingleFolderForPackage" Condition="'$(_PackageTempDir)' != ''">
+    <MakeDir Directories="$(_PackageTempDir)\App_Data\logs;$(_PackageTempDir)\UploadedKeyAnswers" />
+  </Target>
+  <Target Name="KpscPublishFolders" AfterTargets="WebFileSystemPublish" Condition="'$(PublishUrl)' != ''">
+    <MakeDir Directories="$(PublishUrl)\App_Data\logs;$(PublishUrl)\UploadedKeyAnswers" />
+  </Target>
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it.
        Other similar extension points exist, see Microsoft.Common.targets.
   <Target Name="BeforeBuild">
   </Target>

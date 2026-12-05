@@ -1,4 +1,4 @@
-<%@ Page Title="Upload Results - OMR Result Portal" Language="C#" MasterPageFile="~/Admin.Master" AutoEventWireup="true" CodeBehind="UploadResults.aspx.cs" Inherits="KPSCExamPortal.Admin.Results.UploadResults" %>
+<%@ Page Title="Upload Results - Examination Portal" Language="C#" MasterPageFile="~/Admin.Master" AutoEventWireup="true" CodeBehind="UploadResults.aspx.cs" Inherits="KPSCExamPortal.Admin.Results.UploadResults" %>
 <asp:Content ID="Content1"
     ContentPlaceHolderID="MainContent"
     runat="server">

@@ -1,4 +1,4 @@
-<%@ Page Title="Dashboard - Marks Objection Portal" Language="C#" MasterPageFile="~/Admin.Master" AutoEventWireup="true" CodeBehind="Dashboard.aspx.cs" Inherits="KPSCExamPortal.Admin.Marks.Dashboard" %>
+<%@ Page Title="Dashboard - Examination Portal" Language="C#" MasterPageFile="~/Admin.Master" AutoEventWireup="true" CodeBehind="Dashboard.aspx.cs" Inherits="KPSCExamPortal.Admin.Marks.Dashboard" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
 
     <style>

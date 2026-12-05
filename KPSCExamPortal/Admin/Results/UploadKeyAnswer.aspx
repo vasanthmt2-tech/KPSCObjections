@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Upload Key Answers - OMR Result Portal" Language="C#" MasterPageFile="~/Admin.Master" AutoEventWireup="true" CodeBehind="UploadKeyAnswer.aspx.cs" Inherits="KPSCExamPortal.Admin.Results.UploadKeyAnswer" %>
+﻿<%@ Page Title="Upload Key Answers - Examination Portal" Language="C#" MasterPageFile="~/Admin.Master" AutoEventWireup="true" CodeBehind="UploadKeyAnswer.aspx.cs" Inherits="KPSCExamPortal.Admin.Results.UploadKeyAnswer" %>
 <asp:Content ID="Content1"
     ContentPlaceHolderID="MainContent"
     runat="server">
@@ -6,7 +6,7 @@
     <div class="container mt-4">
 
         <h2 class="panel-heading">UPLOAD FINAL KEY</h2>
-        <p class="text-muted">The final key answers shown to candidates with their result. They are kept separately from the answer key objection portal's provisional key.</p>
+        <p class="text-muted">The final key answers shown to candidates with their result. They are kept separately from the provisional key used for answer key objections.</p>
 
         <div class="form-group mb-3">
             <label for="<%= ddlExamCode.ClientID %>">Examination</label>
