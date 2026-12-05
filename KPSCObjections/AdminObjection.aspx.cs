@@ -432,9 +432,9 @@ ORDER BY o.VersionCode;",
     o.RegNo,
     o.VersionCode AS CandidateVersionCode,
     ka.QuestionNo AS MasterQuestionNo,
-    o.QuestionNo AS CandidateQuestionNo,
+    o.QuestionNo AS CandidateVersionQuestionNo,
     ka.MasterAnswer AS KeyAnswer,
-    o.ObjectionAnswer,
+    o.ObjectionAnswer AS CandidateAnswer,
     o.Remarks
 FROM dbo.Objections o
 INNER JOIN dbo.PaymentTransactions p
