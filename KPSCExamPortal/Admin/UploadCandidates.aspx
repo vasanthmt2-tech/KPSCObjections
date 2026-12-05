@@ -28,10 +28,11 @@
                 CssClass="form-control"
                 accept=".xlsx" />
             <small class="text-muted">
-                First sheet, with these five columns in this order in row 1:
-                <strong>Application Number, Hall ticket No, Candidate Name, Date of Birth, Mobile No</strong>.
+                First sheet, with these four columns in this order in row 1:
+                <strong>Application Number, Hall ticket No, Candidate Name, Date of Birth</strong>.
                 Hall ticket No is the registration number candidates log in with: up to 10 letters or digits.
-                Date of Birth is required (for example 20-10-2001): candidates log in with it. Mobile No is optional (10 digits).
+                Date of Birth is required (for example 20-10-2001): candidates log in with it.
+                Any further columns, such as a Mobile No, are ignored and not saved.
                 Maximum file size 10 MB; split a longer list into several files.
             </small>
         </div>
@@ -137,7 +138,6 @@
                     <asp:BoundField DataField="RegNo" HeaderText="RegNo" />
                     <asp:BoundField DataField="Name" HeaderText="Name" />
                     <asp:BoundField DataField="Dob" HeaderText="Date of Birth" />
-                    <asp:BoundField DataField="MobileNo" HeaderText="Mobile No" />
                     <asp:BoundField DataField="P1VersionCode" HeaderText="P1 Version" />
                     <asp:BoundField DataField="P1Barcode" HeaderText="P1 Barcode" />
                     <asp:BoundField DataField="P2VersionCode" HeaderText="P2 Version" />

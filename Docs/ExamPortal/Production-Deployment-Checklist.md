@@ -31,9 +31,11 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
        `Objections` application folder (zip the whole folder).
 2. [ ] **Keep from the old folder:** `UploadedKeyAnswers\` (uploaded key answer files)
        and `App_Data\logs\` if you want the old logs.
-3. [ ] **Database migrations:** check which of `Database/migrations/001`–`011` are
+3. [ ] **Database migrations:** check which of `Database/migrations/001`–`012` are
        already applied in production, and run the missing ones in order
        (011 adds the marks objection window and is safe to run again).
+       **Not 013 yet:** it drops the candidates' mobile numbers, and the build
+       running before this deployment still reads them. Run 013 after step 8.
 4. [ ] Stop the site's application pool (or put `app_offline.htm` in the folder).
 5. [ ] Copy the publish folder's contents into the `Objections` application folder.
        **Do not use the publish folder's `connectionStrings.config` and
@@ -45,6 +47,9 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
        `UploadedKeyAnswers`.
 8. [ ] Application pool: .NET CLR v4.0, Integrated pipeline. Start it.
 9. [ ] Create an admin user if needed (`Database/New-AdminUser.ps1`).
+10. [ ] Run `Database/migrations/013_RemoveMobileNo.sql` (drops `MobileNo`, and the
+        mobile numbers in it, from `MarksCandidate` and `Candidate`; only a backup
+        brings them back). Then Admin > Upload Candidates lists candidates without error.
 
 ## Check after going live
 

@@ -33,13 +33,12 @@ namespace KPSCObjections
         private const string Select = "---SELECT---";
         private const int MaxFileBytes = 5 * 1024 * 1024;
         private const int MaxErrorsShown = 10;
-        private const int ColumnCount = 7;
+        private const int ColumnCount = 6;
 
         // Candidate.ExamCode is char(1).
         private const int MaxExamCodeLength = 1;
 
         private static readonly Regex RegNoPattern = new Regex(@"^[A-Za-z0-9]{1,10}$");
-        private static readonly Regex MobilePattern = new Regex(@"^\d{10}$");
 
         // Accepted spellings of each header, compared without spaces, dots or case.
         private static readonly string[][] Headers =
@@ -48,7 +47,6 @@ namespace KPSCObjections
             new[] { "REGNO", "REGISTERNO", "REGISTERNUMBER", "REGISTRATIONNO", "REGISTRATIONNUMBER" },
             new[] { "NAME", "CANDIDATENAME" },
             new[] { "DOB", "DATEOFBIRTH" },
-            new[] { "MOBILENO", "MOBILE", "MOBILENUMBER" },
             new[] { "P1VERSIONCODE", "P1VERSION" },
             new[] { "P2VERSIONCODE", "P2VERSION" }
         };
@@ -56,7 +54,7 @@ namespace KPSCObjections
         // The Candidate table's columns, in the order expected in the file.
         private static readonly string[] HeaderNames =
         {
-            "Applno", "RegNo", "Name", "Dob", "MobileNo", "P1VersionCode", "P2VersionCode"
+            "Applno", "RegNo", "Name", "Dob", "P1VersionCode", "P2VersionCode"
         };
 
         // A candidate with an objection or a payment must be kept.
@@ -139,7 +137,7 @@ namespace KPSCObjections
                                       .Replace("_", "\\_").Replace("[", "\\[") + "%";
 
             DataTable dt = sh.ExecuteDataTable(
-                @"SELECT Applno, RegNo, Name, Dob, MobileNo, P1VersionCode, P2VersionCode
+                @"SELECT Applno, RegNo, Name, Dob, P1VersionCode, P2VersionCode
                   FROM dbo.Candidate
                   WHERE LTRIM(RTRIM(ExamCode)) = @ExamCode
                     AND (@Search = ''
@@ -321,8 +319,8 @@ namespace KPSCObjections
                     if (empty)
                         continue;
 
-                    string applNo = v[0], regNo = v[1], name = v[2], mobile = v[4];
-                    string p1 = v[5].ToUpperInvariant(), p2 = v[6].ToUpperInvariant();
+                    string applNo = v[0], regNo = v[1], name = v[2];
+                    string p1 = v[4].ToUpperInvariant(), p2 = v[5].ToUpperInvariant();
                     string dob;
                     int before = errors.Count;
 
@@ -341,10 +339,6 @@ namespace KPSCObjections
                     if (!TryReadDob(sheet.Cell(row, 4), out dob) || dob.Length == 0)
                         errors.Add(RowError(row, "Dob is required and must be a date (for example 1995-08-23 or 23-08-1995)."));
 
-                    // MobileNo is optional (no longer used for login); when given, 10 digits.
-                    if (mobile.Length > 0 && !MobilePattern.IsMatch(mobile))
-                        errors.Add(RowError(row, "MobileNo must be exactly 10 digits, or left empty."));
-
                     // P1 has sets A to L and P2 has sets M to X (Security\KeySets.cs).
                     if (!KeySets.IsValid("P1", p1))
                         errors.Add(RowError(row, "P1VersionCode must be one letter " + KeySets.Range("P1") + "."));
@@ -354,8 +348,7 @@ namespace KPSCObjections
 
                     if (errors.Count == before)
                     {
-                        table.Rows.Add(applNo, regNo, name, dob,
-                            mobile.Length == 0 ? (object)DBNull.Value : mobile, p1,
+                        table.Rows.Add(applNo, regNo, name, dob, p1,
                             p2.Length == 0 ? (object)DBNull.Value : p2);
                     }
                 }
@@ -388,7 +381,6 @@ namespace KPSCObjections
                                   RegNo         varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
                                   Name          varchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                                   Dob           varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL,
-                                  MobileNo      varchar(10)  COLLATE DATABASE_DEFAULT NULL,
                                   P1VersionCode char(1)      COLLATE DATABASE_DEFAULT NOT NULL,
                                   P2VersionCode char(1)      COLLATE DATABASE_DEFAULT NULL
                               )");
@@ -434,8 +426,8 @@ namespace KPSCObjections
 
                         using (SqlCommand cmd = new SqlCommand(
                             @"INSERT INTO dbo.Candidate
-                                  (Applno, RegNo, Name, Dob, MobileNo, P1VersionCode, P2VersionCode, ExamCode)
-                              SELECT Applno, RegNo, Name, Dob, MobileNo, P1VersionCode, P2VersionCode, @ExamCode
+                                  (Applno, RegNo, Name, Dob, P1VersionCode, P2VersionCode, ExamCode)
+                              SELECT Applno, RegNo, Name, Dob, P1VersionCode, P2VersionCode, @ExamCode
                               FROM #CandidateUpload", con, transaction))
                         {
                             cmd.CommandTimeout = 120;
@@ -527,8 +519,8 @@ namespace KPSCObjections
         }
 
         /// <summary>
-        /// Cell value as text. Whole numbers typed as numbers (register and
-        /// mobile numbers often are) come back as plain digits, never in
+        /// Cell value as text. Whole numbers typed as numbers (register
+        /// numbers often are) come back as plain digits, never in
         /// scientific notation.
         /// </summary>
         private static string CellText(IXLCell cell)

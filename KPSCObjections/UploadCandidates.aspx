@@ -24,9 +24,9 @@
                 CssClass="form-control"
                 accept=".xlsx" />
             <small class="text-muted">
-                First sheet, with these seven columns in this order in row 1:
-                <strong>Applno, RegNo, Name, Dob, MobileNo, P1VersionCode, P2VersionCode</strong>.
-                RegNo: up to 10 letters or digits. Dob is required: candidates log in with it. MobileNo is optional (10 digits).
+                First sheet, with these six columns in this order in row 1:
+                <strong>Applno, RegNo, Name, Dob, P1VersionCode, P2VersionCode</strong>.
+                RegNo: up to 10 letters or digits. Dob is required: candidates log in with it.
                 P1VersionCode: one letter A to L. P2VersionCode: one letter M to X. Maximum file size 5 MB (about 130,000 candidates); split a longer list into several files.
             </small>
         </div>
@@ -103,7 +103,6 @@
                     <asp:BoundField DataField="RegNo" HeaderText="RegNo" />
                     <asp:BoundField DataField="Name" HeaderText="Name" />
                     <asp:BoundField DataField="Dob" HeaderText="Dob" />
-                    <asp:BoundField DataField="MobileNo" HeaderText="MobileNo" />
                     <asp:BoundField DataField="P1VersionCode" HeaderText="P1 Version" />
                     <asp:BoundField DataField="P2VersionCode" HeaderText="P2 Version" />
 

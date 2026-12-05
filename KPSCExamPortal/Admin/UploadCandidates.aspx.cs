@@ -25,9 +25,10 @@ namespace KPSCExamPortal.Admin
     ///
     /// Two Excel files, in this order:
     ///  1. Candidate details: Application Number, Hall ticket No (the
-    ///     registration number), Candidate Name, Date of Birth, Mobile No (optional). Adds new
-    ///     candidates; a registration number that already exists cancels the
-    ///     upload.
+    ///     registration number), Candidate Name, Date of Birth. Any further
+    ///     columns (an old file's Mobile No) are ignored: mobile numbers are
+    ///     not kept. Adds new candidates; a registration number that already
+    ///     exists cancels the upload.
     ///  2. Version codes: S.No, RegNo, Version, Barcode, Paper, one row per
     ///     candidate per paper. Sets each paper's version code and answer
     ///     sheet barcode of candidates already uploaded; uploading a paper
@@ -60,13 +61,12 @@ namespace KPSCExamPortal.Admin
             new[] { "APPLICATIONNUMBER", "APPLICATIONNO", "APPLNO" },
             new[] { "HALLTICKETNO", "HALLTICKETNUMBER", "REGNO", "REGISTERNO", "REGISTERNUMBER", "REGISTRATIONNO", "REGISTRATIONNUMBER" },
             new[] { "CANDIDATENAME", "NAME" },
-            new[] { "DATEOFBIRTH", "DOB" },
-            new[] { "MOBILENO", "MOBILENUMBER", "MOBILE" }
+            new[] { "DATEOFBIRTH", "DOB" }
         };
 
         private static readonly string[] CandidateHeaderNames =
         {
-            "Application Number", "Hall ticket No", "Candidate Name", "Date of Birth", "Mobile No"
+            "Application Number", "Hall ticket No", "Candidate Name", "Date of Birth"
         };
 
         private static readonly string[][] VersionHeaders =
@@ -89,9 +89,6 @@ namespace KPSCExamPortal.Admin
             @"(EXISTS (SELECT 1 FROM dbo.MarksObjection m WHERE m.Regno = c.RegNo)
                OR EXISTS (SELECT 1 FROM dbo.Objections o WHERE o.Regno = c.RegNo)
                OR EXISTS (SELECT 1 FROM dbo.PaymentTransactions p WHERE p.RegNo = c.RegNo))";
-
-        // Mobile No is optional (no longer used for login); when given, 10 digits.
-        private static readonly Regex MobilePattern = new Regex(@"^\d{10}$");
 
         private readonly SqlHelper sh = new SqlHelper();
 
@@ -201,7 +198,7 @@ namespace KPSCExamPortal.Admin
 
             DataTable dt = sh.ExecuteDataTable(
                 @"SELECT ROW_NUMBER() OVER (ORDER BY RegNo) AS SlNo,
-                         Applno, RegNo, Name, Dob, MobileNo, P1VersionCode, P1Barcode, P2VersionCode, P2Barcode" +
+                         Applno, RegNo, Name, Dob, P1VersionCode, P1Barcode, P2VersionCode, P2Barcode" +
                 CandidateFilter + @"
                   ORDER BY RegNo
                   OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY",
@@ -313,7 +310,6 @@ namespace KPSCExamPortal.Admin
             table.Columns.Add("RegNo", typeof(string));
             table.Columns.Add("Name", typeof(string));
             table.Columns.Add("Dob", typeof(string));
-            table.Columns.Add("MobileNo", typeof(string));
 
             using (MemoryStream stream = new MemoryStream(excelBytes))
             using (XLWorkbook workbook = new XLWorkbook(stream))
@@ -336,7 +332,6 @@ namespace KPSCExamPortal.Admin
                     string applNo = CellText(sheet.Cell(row, 1));
                     string regNo = CellText(sheet.Cell(row, 2));
                     string name = CellText(sheet.Cell(row, 3));
-                    string mobile = CellText(sheet.Cell(row, 5)).Replace(" ", "");
                     string dob;
                     int before = errors.Count;
 
@@ -354,11 +349,8 @@ namespace KPSCExamPortal.Admin
                     if (!TryReadDob(sheet.Cell(row, 4), out dob))
                         errors.Add(RowError(row, "Date of Birth is required and must be a date, for example 20-10-2001."));
 
-                    if (mobile.Length > 0 && !MobilePattern.IsMatch(mobile))
-                        errors.Add(RowError(row, "Mobile No must be 10 digits, or left empty."));
-
                     if (errors.Count == before)
-                        table.Rows.Add(applNo, regNo, name, dob, mobile.Length > 0 ? (object)mobile : DBNull.Value);
+                        table.Rows.Add(applNo, regNo, name, dob);
                 }
             }
 
@@ -388,8 +380,7 @@ namespace KPSCExamPortal.Admin
                                   Applno varchar(25)  COLLATE DATABASE_DEFAULT NOT NULL,
                                   RegNo  varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
                                   Name   varchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
-                                  Dob    varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL,
-                                  MobileNo varchar(10) COLLATE DATABASE_DEFAULT NULL
+                                  Dob    varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL
                               )");
 
                         BulkCopy(con, transaction, "#CandidateUpload", candidates);
@@ -403,8 +394,8 @@ namespace KPSCExamPortal.Admin
                             " hall ticket number(s) in the file already exist: ");
 
                         using (SqlCommand cmd = new SqlCommand(
-                            @"INSERT INTO dbo.MarksCandidate (Applno, RegNo, Name, Dob, MobileNo, ExamCode)
-                              SELECT Applno, RegNo, Name, Dob, MobileNo, @ExamCode
+                            @"INSERT INTO dbo.MarksCandidate (Applno, RegNo, Name, Dob, ExamCode)
+                              SELECT Applno, RegNo, Name, Dob, @ExamCode
                               FROM #CandidateUpload", con, transaction))
                         {
                             cmd.CommandTimeout = UploadSqlTimeoutSeconds;

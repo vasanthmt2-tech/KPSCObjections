@@ -80,7 +80,6 @@ CREATE TABLE [dbo].[Candidate](
 	[RegNo] [varchar](10) NOT NULL,
 	[Name] [varchar](200) NULL,
 	[Dob] [varchar](10) NULL,
-	[MobileNo] [varchar](10) NULL,
 	[P1VersionCode] [char](1) NULL,
 	[P2VersionCode] [char](1) NULL,
 	[ExamCode] [char](1) NULL,
