@@ -34,8 +34,9 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 3. [ ] **Database migrations:** check which of `Database/migrations/001`–`012` are
        already applied in production, and run the missing ones in order
        (011 adds the marks objection window and is safe to run again).
-       **Not 013 yet:** it drops the candidates' mobile numbers, and the build
-       running before this deployment still reads them. Run 013 after step 8.
+       **Not 013 and 014 yet:** 013 drops the candidates' mobile numbers, which
+       the build running before this deployment still reads, and 014 drops
+       `dbo.Candidate`. Run them after step 8 (step 10).
 4. [ ] Stop the site's application pool (or put `app_offline.htm` in the folder).
 5. [ ] Copy the publish folder's contents into the `Objections` application folder.
        **Do not use the publish folder's `connectionStrings.config` and
@@ -50,6 +51,12 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 10. [ ] Run `Database/migrations/013_RemoveMobileNo.sql` (drops `MobileNo`, and the
         mobile numbers in it, from `MarksCandidate` and `Candidate`; only a backup
         brings them back). Then Admin > Upload Candidates lists candidates without error.
+11. [ ] Run `Database/migrations/014_DropCandidate.sql`: it copies any candidate found
+        only in the old answer key portal's `dbo.Candidate` into `dbo.MarksCandidate`
+        (the portal's one candidate list), points `dbo.PaymentCreate` at it and drops
+        `dbo.Candidate`. Its first result lists registration numbers in both lists whose
+        examination, name, date of birth or version codes differ (the `MarksCandidate` row is kept):
+        check them. The portal does not use `dbo.Candidate`, so candidates see no change.
 
 ## Check after going live
 

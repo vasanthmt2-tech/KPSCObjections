@@ -653,7 +653,7 @@ namespace KPSCObjections
         {
             object version = sh.ExecuteScalar(
                 "SELECT CASE WHEN @PaperCode = 'P1' THEN P1VersionCode ELSE P2VersionCode END " +
-                "FROM dbo.Candidate WHERE RegNo = @RegNo",
+                "FROM dbo.MarksCandidate WHERE RegNo = @RegNo",
                 RegNoParam(),
                 new SqlParameter("@PaperCode", SqlDbType.VarChar, 2) { Value = paperCode });
 

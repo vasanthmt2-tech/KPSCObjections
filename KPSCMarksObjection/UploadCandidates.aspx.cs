@@ -20,7 +20,7 @@ namespace KPSCMarksObjection
     /// Admin page for loading marks objection candidates into
     /// dbo.MarksCandidate (Database\migrations\007_MarksCandidate.sql), one
     /// examination at a time, and for viewing and deleting them. The answer
-    /// key portal's dbo.Candidate is never touched.
+    /// key portal and the Exam Portal use the same table.
     ///
     /// Two Excel files, in this order:
     ///  1. Candidate details: Application Number, Hall ticket No (the
@@ -81,9 +81,12 @@ namespace KPSCMarksObjection
             "S.No", "RegNo", "Version", "Barcode", "Paper"
         };
 
-        // A candidate with a marks objection must be kept.
+        // A candidate with a marks objection, a key answer objection or a
+        // payment must be kept (the other portals share the candidate list).
         private const string HasRecordsCondition =
-            @"EXISTS (SELECT 1 FROM dbo.MarksObjection m WHERE m.Regno = c.RegNo)";
+            @"(EXISTS (SELECT 1 FROM dbo.MarksObjection m WHERE m.Regno = c.RegNo)
+               OR EXISTS (SELECT 1 FROM dbo.Objections o WHERE o.Regno = c.RegNo)
+               OR EXISTS (SELECT 1 FROM dbo.PaymentTransactions p WHERE p.RegNo = c.RegNo))";
 
         private readonly SqlHelper sh = new SqlHelper();
 

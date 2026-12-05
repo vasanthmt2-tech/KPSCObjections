@@ -10,19 +10,25 @@
 -- dbo.CandidateOTP and dbo.UpdateCandidateOTP are no longer used by the
 -- portal. They are left in place; drop them once no older version of the
 -- portal runs against this database.
+--
+-- 014_DropCandidate.sql later moves the portal to dbo.MarksCandidate and
+-- drops dbo.Candidate; on a database without it, this script does nothing.
 
-IF COL_LENGTH('dbo.Candidate', 'FailedLogins') IS NULL
+IF OBJECT_ID('dbo.Candidate', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Candidate', 'FailedLogins') IS NULL
     ALTER TABLE dbo.Candidate
         ADD FailedLogins int NOT NULL CONSTRAINT DF_Candidate_FailedLogins DEFAULT (0);
 GO
 
-IF COL_LENGTH('dbo.Candidate', 'LockedUntil') IS NULL
+IF OBJECT_ID('dbo.Candidate', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Candidate', 'LockedUntil') IS NULL
     ALTER TABLE dbo.Candidate ADD LockedUntil datetime2(0) NULL;
 GO
 
 -- Candidates without a date of birth cannot log in any more: list them.
-SELECT ExamCode, RegNo, Name
-FROM dbo.Candidate
-WHERE LTRIM(RTRIM(ISNULL(Dob, ''))) = ''
-ORDER BY ExamCode, RegNo;
+IF OBJECT_ID('dbo.Candidate', 'U') IS NOT NULL
+    SELECT ExamCode, RegNo, Name
+    FROM dbo.Candidate
+    WHERE LTRIM(RTRIM(ISNULL(Dob, ''))) = ''
+    ORDER BY ExamCode, RegNo;
 GO

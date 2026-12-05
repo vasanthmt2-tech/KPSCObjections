@@ -70,27 +70,6 @@ GO
 ALTER TABLE [dbo].[AdminUsers] ADD  CONSTRAINT [DF_AdminUsers_Created]  DEFAULT (getdate()) FOR [CreatedDate]
 GO
 
--- Table: dbo.Candidate
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Candidate](
-	[Applno] [varchar](25) NOT NULL,
-	[RegNo] [varchar](10) NOT NULL,
-	[Name] [varchar](200) NULL,
-	[Dob] [varchar](10) NULL,
-	[P1VersionCode] [char](1) NULL,
-	[P2VersionCode] [char](1) NULL,
-	[ExamCode] [char](1) NULL,
- CONSTRAINT [PK_RegNo] PRIMARY KEY CLUSTERED 
-(
-	[RegNo] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80) ON [PRIMARY]
-) ON [PRIMARY]
-
-GO
-
 -- Table: dbo.CandidateOTP
 SET ANSI_NULLS ON
 GO
@@ -615,7 +594,7 @@ BEGIN
                        @LockOwner = 'Transaction', @LockTimeout = 10000;
 
     IF NOT EXISTS (SELECT 1
-                   FROM dbo.Candidate c
+                   FROM dbo.MarksCandidate c
                    INNER JOIN dbo.Exam e ON e.ExamCode = LTRIM(RTRIM(c.ExamCode))
                    WHERE c.RegNo = @RegNo
                      AND (e.ObjectionStart IS NULL OR e.ObjectionStart <= GETDATE())
