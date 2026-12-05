@@ -11,7 +11,7 @@ namespace KPSCExamPortal.Security
     /// access to that folder; if it has none, logging is skipped silently
     /// rather than breaking the request.
     ///
-    /// Never log OTPs, passwords, keys or full payment payloads.
+    /// Never log passwords, dates of birth, keys or full payment payloads.
     /// </summary>
     public static class AppLog
     {

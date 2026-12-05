@@ -12,7 +12,7 @@ namespace KPSCObjections.Security
     /// application log, so the action is kept even if the database insert fails.
     ///
     /// Recording never throws: an audit failure must not undo or block the
-    /// action it describes. Details must not contain passwords, OTPs or file
+    /// action it describes. Details must not contain passwords, dates of birth or file
     /// contents.
     /// </summary>
     public static class AdminAudit

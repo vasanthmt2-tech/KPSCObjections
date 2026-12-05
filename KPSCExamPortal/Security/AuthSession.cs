@@ -226,9 +226,8 @@ namespace KPSCExamPortal.Security
         // ---------------------------------------------------------------
 
         /// <summary>
-        /// One sign-in per candidate per candidate list: the same registration
-        /// number can be in the key answer list (OTP) and in the marks list (date
-        /// of birth), and those are different people's sign-ins.
+        /// One sign-in per candidate per candidate list (ObjectionSession.Source),
+        /// so a token names the list its candidate came from.
         /// </summary>
         private static string CandidateUserKey(ObjectionSession.LoginDetails details)
         {

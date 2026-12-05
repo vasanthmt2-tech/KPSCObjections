@@ -23,7 +23,7 @@ namespace KPSCObjections
             // Trace.TraceError(...) anywhere in the app ends up in App_Data\logs.
             Trace.Listeners.Add(new AppLogTraceListener());
 
-            // TEMPORARY test switches (captcha / OTP off) are announced in the log.
+            // The TEMPORARY test switch (captcha off) is announced in the log.
             KPSCObjections.Security.TestMode.LogIfOn();
 
             // PDFsharp 6 (platform-independent build) must be told to use the fonts
@@ -37,15 +37,6 @@ namespace KPSCObjections
 
             // Re-check payments still awaiting verification every few minutes.
             KPSCObjections.Payments.PendingPaymentChecker.Start();
-
-            // OTPs and the gateway credentials must not cross the network unencrypted.
-            string smsUrl = System.Configuration.ConfigurationManager.AppSettings["SMSUrl"] ?? "";
-
-            if (HttpsPolicy.Required && !smsUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-            {
-                AppLog.Write("WARN", "SMSUrl is not https: OTP messages and SMS gateway credentials are " +
-                             "sent unencrypted. Use the gateway's https address (" + smsUrl + ").");
-            }
         }
 
         void Application_BeginRequest(object sender, EventArgs e)

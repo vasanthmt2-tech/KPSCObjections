@@ -239,7 +239,7 @@
     <Content Include="Objection.aspx" />
     <Content Include="PaymentResponse.aspx" />
     <Content Include="Scripts\form-encrypt.js" />
-    <Content Include="Scripts\login-otp.js" />
+    <Content Include="Scripts\dob-mask.js" />
     <Content Include="Scripts\no-context-menu.js" />
     <Content Include="Scripts\postback-csp.js" />
     <Content Include="Scripts\modernizr-2.8.3.js" />

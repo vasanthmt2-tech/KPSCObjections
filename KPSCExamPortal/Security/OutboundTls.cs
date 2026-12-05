@@ -3,7 +3,7 @@ using System.Net;
 namespace KPSCExamPortal.Security
 {
     /// <summary>
-    /// TLS versions for the portal's own HTTPS calls (SBI ePay status query, SMS gateway).
+    /// TLS versions for the portal's own HTTPS calls (SBI ePay status query).
     ///
     /// The portal targets .NET 4.8, where the default is SystemDefault: Windows picks the
     /// version (TLS 1.3 or 1.2 on Windows Server 2022). Setting SecurityProtocol to Tls12,

@@ -7,7 +7,7 @@ namespace KPSCExamPortal
 {
     public class ObjectionSession
     {
-        /// <summary>The one candidate sign-in (OTP to the mobile number in dbo.MarksCandidate).</summary>
+        /// <summary>The one candidate sign-in (registration number and date of birth in dbo.MarksCandidate).</summary>
         public const string KeySource = "Candidate";
 
         public struct LoginDetails

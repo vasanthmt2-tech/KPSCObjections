@@ -3,15 +3,12 @@ using System.Configuration;
 namespace KPSCObjections.Security
 {
     /// <summary>
-    /// TEMPORARY switches for security testing (VAPT) of the login pages, set in
+    /// TEMPORARY switch for security testing (VAPT) of the login pages, set in
     /// Web.config appSettings:
     ///   TestMode.DisableCaptcha = true : no captcha on candidate and admin login.
-    ///   TestMode.DisableOtp     = true : candidates log in with registration
-    ///                                    number and examination only (no SMS).
-    /// Both are false by default and must be false in production: with them on,
-    /// anyone who knows a registration number can sign in as that candidate.
-    /// When either is on, the login pages show a TEST MODE banner and the
-    /// application log records a warning at start-up. All other checks (per-IP
+    /// False by default and must be false in production. When it is on, the
+    /// login pages show a TEST MODE banner and the application log records a
+    /// warning at start-up. All other checks (date of birth and lockout, per-IP
     /// limits, admin password and lockout, session rules) stay in force.
     /// </summary>
     public static class TestMode
@@ -21,14 +18,9 @@ namespace KPSCObjections.Security
             get { return Flag("TestMode.DisableCaptcha"); }
         }
 
-        public static bool OtpDisabled
-        {
-            get { return Flag("TestMode.DisableOtp"); }
-        }
-
         public static bool Any
         {
-            get { return CaptchaDisabled || OtpDisabled; }
+            get { return CaptchaDisabled; }
         }
 
         /// <summary>The banner text for the login pages, or "" when test mode is off.</summary>
@@ -37,13 +29,7 @@ namespace KPSCObjections.Security
             if (!Any)
                 return "";
 
-            string what = candidatePage
-                ? (CaptchaDisabled && OtpDisabled ? "captcha and OTP are" : CaptchaDisabled ? "captcha is" : "OTP is")
-                : (CaptchaDisabled ? "captcha is" : "");
-
-            return what.Length == 0
-                ? ""
-                : "TEST MODE: " + what + " switched off for security testing. Not for live use.";
+            return "TEST MODE: captcha is switched off for security testing. Not for live use.";
         }
 
         /// <summary>Writes a warning to the application log; called at start-up.</summary>
@@ -51,10 +37,8 @@ namespace KPSCObjections.Security
         {
             if (Any)
             {
-                AppLog.Write("WARN", "TEST MODE is on: " +
-                             (CaptchaDisabled ? "captcha disabled; " : "") +
-                             (OtpDisabled ? "candidate OTP disabled (login with registration number and examination only); " : "") +
-                             "set TestMode.DisableCaptcha and TestMode.DisableOtp to false in Web.config before going live.");
+                AppLog.Write("WARN", "TEST MODE is on: captcha disabled; " +
+                             "set TestMode.DisableCaptcha to false in Web.config before going live.");
             }
         }
 

@@ -26,7 +26,7 @@
             <small class="text-muted">
                 First sheet, with these seven columns in this order in row 1:
                 <strong>Applno, RegNo, Name, Dob, MobileNo, P1VersionCode, P2VersionCode</strong>.
-                RegNo: up to 10 letters or digits. MobileNo: 10 digits.
+                RegNo: up to 10 letters or digits. Dob is required: candidates log in with it. MobileNo is optional (10 digits).
                 P1VersionCode: one letter A to L. P2VersionCode: one letter M to X. Maximum file size 5 MB (about 130,000 candidates); split a longer list into several files.
             </small>
         </div>

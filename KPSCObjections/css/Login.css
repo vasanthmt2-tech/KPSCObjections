@@ -72,7 +72,7 @@
     }
 
 /* Required Star */
-/* Status message under the OTP buttons: same size as the labels and inputs */
+/* Status message under the fields: same size as the labels and inputs */
 .login-panel .login-message {
     font-size: 12px;
     line-height: 1.5;
@@ -144,40 +144,6 @@
         background-color: #9d00a3;
         border-color: #9d00a3;
     }
-/* OTP textbox and Get OTP button alignment */
-.otp-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    width: 100%;
-    margin-bottom: 15px;
-}
-
-.otp-input {
-    flex: 1;
-    min-width: 0;
-}
-
-.otp-button {
-    flex: 0 0 120px;
-}
-
-    .otp-button .btn {
-        width: 100%;
-        height: 38px;
-    }
-
-/* Mobile responsive */
-@media (max-width: 480px) {
-    .otp-row {
-        gap: 8px;
-    }
-
-    .otp-button {
-        flex: 0 0 100px;
-    }
-}
-
 /* Mobile Responsive */
 @media (max-width: 480px) {
     .login-page {

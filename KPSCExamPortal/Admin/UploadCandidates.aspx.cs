@@ -19,13 +19,13 @@ namespace KPSCExamPortal.Admin
     /// <summary>
     /// Admin page for loading the candidates of an examination into
     /// dbo.MarksCandidate, the one candidate list of the portal: candidates
-    /// sign in with an OTP sent to its Mobile No, and key answer objections,
+    /// sign in with registration number and Date of Birth, and key answer objections,
     /// marks objections and results all read it. One examination at a time;
     /// also lists and deletes candidates.
     ///
     /// Two Excel files, in this order:
     ///  1. Candidate details: Application Number, Hall ticket No (the
-    ///     registration number), Candidate Name, Date of Birth, Mobile No. Adds new
+    ///     registration number), Candidate Name, Date of Birth, Mobile No (optional). Adds new
     ///     candidates; a registration number that already exists cancels the
     ///     upload.
     ///  2. Version codes: S.No, RegNo, Version, Barcode, Paper, one row per
@@ -90,7 +90,7 @@ namespace KPSCExamPortal.Admin
                OR EXISTS (SELECT 1 FROM dbo.Objections o WHERE o.Regno = c.RegNo)
                OR EXISTS (SELECT 1 FROM dbo.PaymentTransactions p WHERE p.RegNo = c.RegNo))";
 
-        // The OTP is sent to this number: 10 digits.
+        // Mobile No is optional (no longer used for login); when given, 10 digits.
         private static readonly Regex MobilePattern = new Regex(@"^\d{10}$");
 
         private readonly SqlHelper sh = new SqlHelper();
@@ -354,11 +354,11 @@ namespace KPSCExamPortal.Admin
                     if (!TryReadDob(sheet.Cell(row, 4), out dob))
                         errors.Add(RowError(row, "Date of Birth is required and must be a date, for example 20-10-2001."));
 
-                    if (!MobilePattern.IsMatch(mobile))
-                        errors.Add(RowError(row, "Mobile No is required (the login OTP is sent to it) and must be 10 digits."));
+                    if (mobile.Length > 0 && !MobilePattern.IsMatch(mobile))
+                        errors.Add(RowError(row, "Mobile No must be 10 digits, or left empty."));
 
                     if (errors.Count == before)
-                        table.Rows.Add(applNo, regNo, name, dob, mobile);
+                        table.Rows.Add(applNo, regNo, name, dob, mobile.Length > 0 ? (object)mobile : DBNull.Value);
                 }
             }
 
@@ -389,7 +389,7 @@ namespace KPSCExamPortal.Admin
                                   RegNo  varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
                                   Name   varchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                                   Dob    varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL,
-                                  MobileNo varchar(10) COLLATE DATABASE_DEFAULT NOT NULL
+                                  MobileNo varchar(10) COLLATE DATABASE_DEFAULT NULL
                               )");
 
                         BulkCopy(con, transaction, "#CandidateUpload", candidates);

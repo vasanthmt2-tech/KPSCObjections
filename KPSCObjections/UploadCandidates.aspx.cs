@@ -337,11 +337,13 @@ namespace KPSCObjections
                     if (name.Length == 0 || name.Length > 200)
                         errors.Add(RowError(row, "Name is required and cannot exceed 200 characters."));
 
-                    if (!TryReadDob(sheet.Cell(row, 4), out dob))
-                        errors.Add(RowError(row, "Dob must be a date (for example 1995-08-23 or 23-08-1995)."));
+                    // Candidates log in with their date of birth, so it is required.
+                    if (!TryReadDob(sheet.Cell(row, 4), out dob) || dob.Length == 0)
+                        errors.Add(RowError(row, "Dob is required and must be a date (for example 1995-08-23 or 23-08-1995)."));
 
-                    if (!MobilePattern.IsMatch(mobile))
-                        errors.Add(RowError(row, "MobileNo must be exactly 10 digits."));
+                    // MobileNo is optional (no longer used for login); when given, 10 digits.
+                    if (mobile.Length > 0 && !MobilePattern.IsMatch(mobile))
+                        errors.Add(RowError(row, "MobileNo must be exactly 10 digits, or left empty."));
 
                     // P1 has sets A to L and P2 has sets M to X (Security\KeySets.cs).
                     if (!KeySets.IsValid("P1", p1))
@@ -352,9 +354,8 @@ namespace KPSCObjections
 
                     if (errors.Count == before)
                     {
-                        table.Rows.Add(applNo, regNo, name,
-                            dob.Length == 0 ? (object)DBNull.Value : dob,
-                            mobile, p1,
+                        table.Rows.Add(applNo, regNo, name, dob,
+                            mobile.Length == 0 ? (object)DBNull.Value : mobile, p1,
                             p2.Length == 0 ? (object)DBNull.Value : p2);
                     }
                 }
@@ -386,8 +387,8 @@ namespace KPSCObjections
                                   Applno        varchar(25)  COLLATE DATABASE_DEFAULT NOT NULL,
                                   RegNo         varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
                                   Name          varchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
-                                  Dob           varchar(10)  COLLATE DATABASE_DEFAULT NULL,
-                                  MobileNo      varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL,
+                                  Dob           varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL,
+                                  MobileNo      varchar(10)  COLLATE DATABASE_DEFAULT NULL,
                                   P1VersionCode char(1)      COLLATE DATABASE_DEFAULT NOT NULL,
                                   P2VersionCode char(1)      COLLATE DATABASE_DEFAULT NULL
                               )");

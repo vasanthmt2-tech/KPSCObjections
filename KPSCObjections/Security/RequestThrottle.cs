@@ -85,7 +85,7 @@ namespace KPSCObjections.Security
         }
 
         /// <summary>
-        /// Per-IP limit for a login action (Get OTP, OTP login, admin login).
+        /// Per-IP limit for a login action (candidate login, admin login).
         /// Returns false when the client IP has used up <paramref name="settingKey"/>
         /// attempts in the current minute; the response status is then set to
         /// 429 with Retry-After, and the first refusal of the minute is logged.

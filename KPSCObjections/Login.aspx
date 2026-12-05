@@ -1,6 +1,6 @@
 ﻿<%@ Page Title="Candidate Login - Answer Key Objection Portal" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Login.aspx.cs" Inherits="KPSCObjections.Login" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-     <link href="css/Login.css?v=8" rel="stylesheet" />
+     <link href="css/Login.css?v=9" rel="stylesheet" />
     <div class="login-page">
 
         <div class="login-panel">
@@ -11,11 +11,22 @@
 
             <div class="login-body">
 
-                <%-- Shown only when Security\TestMode switches are on (Web.config). --%>
+                <%-- Shown only when the Security\TestMode switch is on (Web.config). --%>
                 <asp:Label ID="lblTestMode" runat="server" Visible="false"
                     CssClass="alert alert-danger d-block fw-bold py-2 mb-3" />
 
-                <%-- Step 1: identify the candidate and request an OTP --%>
+                <%-- Examination --%>
+                <div class="field-group">
+                    <label class="form-label"
+                        for="<%= ddlExamination.ClientID %>">
+                        Select Examination<span class="required">*</span>
+                    </label>
+
+                    <asp:DropDownList ID="ddlExamination"
+                        runat="server"
+                        CssClass="form-select">
+                    </asp:DropDownList>
+                </div>
 
                 <%-- Registration Number --%>
                 <div class="field-group">
@@ -31,20 +42,24 @@
                         CssClass="form-control" />
                 </div>
 
-                <%-- Examination --%>
+                <%-- Date of Birth --%>
                 <div class="field-group">
                     <label class="form-label"
-                        for="<%= ddlExamination.ClientID %>">
-                        Select Examination<span class="required">*</span>
+                        for="<%= txtDob.ClientID %>">
+                        Date of Birth<span class="required">*</span>
                     </label>
 
-                    <asp:DropDownList ID="ddlExamination"
+                    <asp:TextBox ID="txtDob"
                         runat="server"
-                        CssClass="form-select">
-                    </asp:DropDownList>
+                        MaxLength="10"
+                        autocomplete="bday"
+                        inputmode="numeric"
+                        data-dob-mask="true"
+                        CssClass="form-control"
+                        placeholder="DD-MM-YYYY" />
                 </div>
 
-                <%-- Captcha: required to send an OTP --%>
+                <%-- Captcha: a new one for every login attempt --%>
                 <asp:PlaceHolder ID="phCaptcha" runat="server">
                 <div class="captcha-section">
 
@@ -77,55 +92,11 @@
                 </div>
                 </asp:PlaceHolder>
 
-                <%-- Get OTP and Resend OTP Buttons --%>
-                <asp:PlaceHolder ID="phOtpButtons" runat="server">
-                <div class="otp-button-row">
-
-                    <asp:Button ID="btnGetOTP"
-                        runat="server"
-                        Text="Get OTP"
-                        CssClass="btn btn-success btn-sm"
-                        OnClick="btnGetOTP_Click" />
-
-                    <asp:Button ID="btnResendOTP"
-                        runat="server"
-                        Text="Resend OTP"
-                        CssClass="btn btn-outline-primary btn-sm"
-                        CausesValidation="false"
-                        OnClick="btnResendOTP_Click" />
-
-                </div>
-                </asp:PlaceHolder>
-
                 <%-- Status Message --%>
                 <asp:Label ID="lblMessage"
                     runat="server"
                     CssClass="text-danger mt-3 d-block login-message">
                 </asp:Label>
-
-                <%-- Step 2: enter the OTP and log in --%>
-                <asp:Panel ID="pnlOTP" runat="server" Visible="true">
-
-                    <div class="otp-row">
-
-                        <div class="otp-input">
-                            <label class="form-label"
-                                for="<%= txtOTP.ClientID %>">
-                                Enter OTP<span class="required">*</span>
-                            </label>
-
-                            <asp:TextBox ID="txtOTP"
-                                runat="server"
-                                CssClass="form-control"
-                                MaxLength="6"
-                                autocomplete="one-time-code"
-                                inputmode="numeric"
-                                placeholder="Enter 6-digit OTP" />
-                        </div>
-
-                    </div>
-
-                </asp:Panel>
 
                 <%-- Login Button --%>
                 <div class="login-button-section">
@@ -140,6 +111,6 @@
 
     </div>
 
-    <%-- Resend OTP countdown (see Login.aspx.cs OnPreRender) --%>
-    <script src="<%: ResolveUrl("~/Scripts/login-otp.js") %>"></script>
+    <%-- Adds the dashes of DD-MM-YYYY while the date of birth is typed. --%>
+    <script src="<%: ResolveUrl("~/Scripts/dob-mask.js") %>"></script>
 </asp:Content>

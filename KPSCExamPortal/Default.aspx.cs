@@ -4,7 +4,7 @@ using KPSCExamPortal.Security;
 namespace KPSCExamPortal
 {
     /// <summary>
-    /// Home page: the three candidate services. One OTP sign-in covers all of
+    /// Home page: the three candidate services. One sign-in (registration number and date of birth) covers all of
     /// them; once signed in, each card goes straight to its service.
     /// </summary>
     public partial class _Default : System.Web.UI.Page
@@ -17,13 +17,13 @@ namespace KPSCExamPortal
             cardKey.Visible = PortalModules.KeyAnswerObjections;
 
             lnkKey.HRef = signedIn ? "~/Objections/Objection.aspx" : "~/Login.aspx";
-            lnkKey.InnerText = signedIn ? "File objections" : "Sign in with OTP";
+            lnkKey.InnerText = signedIn ? "File objections" : "Sign in";
 
             lnkMarks.HRef = signedIn ? "~/Marks/Objection.aspx" : "~/Login.aspx";
-            lnkMarks.InnerText = signedIn ? "Marks objection" : "Sign in with OTP";
+            lnkMarks.InnerText = signedIn ? "Marks objection" : "Sign in";
 
             lnkResult.HRef = signedIn ? "~/Results/Result.aspx" : "~/Login.aspx";
-            lnkResult.InnerText = signedIn ? "See my result" : "Sign in with OTP";
+            lnkResult.InnerText = signedIn ? "See my result" : "Sign in";
         }
     }
 }

@@ -31,7 +31,7 @@
                 First sheet, with these five columns in this order in row 1:
                 <strong>Application Number, Hall ticket No, Candidate Name, Date of Birth, Mobile No</strong>.
                 Hall ticket No is the registration number candidates log in with: up to 10 letters or digits.
-                Date of Birth is required (for example 20-10-2001). Mobile No (10 digits) is required: the login OTP is sent to it.
+                Date of Birth is required (for example 20-10-2001): candidates log in with it. Mobile No is optional (10 digits).
                 Maximum file size 10 MB; split a longer list into several files.
             </small>
         </div>

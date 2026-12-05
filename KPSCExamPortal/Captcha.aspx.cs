@@ -236,7 +236,7 @@ namespace KPSCExamPortal
         /// <summary>
         /// Checks the code the user typed against the page's captcha token and
         /// allows a correct code to be used up to <paramref name="maxUses"/> times
-        /// (e.g. Get OTP and Resend OTP with the same captcha). A wrong code
+        /// A wrong code
         /// retires the token at once. <paramref name="retired"/> tells the caller
         /// to show a new captcha (wrong, expired, or uses used up).
         /// </summary>

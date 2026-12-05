@@ -21,7 +21,8 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
       **original** Merchant Encryption Key, 24 characters. The key on SBI's "View / Display
       Merchant Key" page is encrypted; decrypt it as SBI's "Steps to get the merchant encryption
       key" describe (AES-128-ECB with their base64-decoded key-encryption key).
-- [ ] SMS gateway: production credentials, and an `https://` address for `SMSUrl` if it has one.
+- [ ] Candidates are uploaded with their Date of Birth: candidates log in with registration
+      number, examination and date of birth (no OTP or SMS).
 - [ ] Server has .NET Framework 4.8 and a valid HTTPS certificate on the site.
 
 ## On the server
@@ -50,15 +51,15 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 - [ ] `http://kpsc.karnataka.gov.in/Objections/` redirects to `https://`.
 - [ ] Home page shows Key Answer Objections, Marks Objections and Results.
 - [ ] A missing page shows the portal's Not Found page.
-- [ ] Candidate login: the OTP SMS arrives.
+- [ ] Candidate login with registration number and date of birth works; a wrong date of birth
+      is refused, and 5 wrong ones in a row lock that registration number for 30 minutes.
 - [ ] Admin login works; Objection Window page shows both windows with the right dates.
 - [ ] Admin home > **SBI ePay Connection Check** > Run check: the summary is green
       ("The server can reach SBI ePay"). If not, the rows marked Problem say whether
       the data centre (DNS, port 443, firewall/proxy) or Windows TLS settings block SBI.
 - [ ] **One real ₹50 test payment:** it returns to the portal and shows as paid
       (not left pending). If it stays pending, check `SBIDoubleVerificationUrl`.
-- [ ] `App_Data\logs`: no errors, and no `WARN SMSUrl is not https` (if an https
-      address was set).
+- [ ] `App_Data\logs`: no errors.
 
 ## If something goes wrong
 
