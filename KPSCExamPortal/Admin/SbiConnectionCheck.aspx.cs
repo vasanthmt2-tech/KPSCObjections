@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Configuration;
 using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -23,6 +25,12 @@ namespace KPSCExamPortal.Admin
     /// the Windows cipher-suite and protocol policy, the proxy, and the status query
     /// through the portal's own code. For servers where no shell is available.
     /// Read-only: it pays nothing and changes nothing; each run is audited.
+    ///
+    /// The handshakes accept SBI's certificate by the same rules as the portal's own
+    /// calls (valid chain and name; revocation only if
+    /// ServicePointManager.CheckCertificateRevocationList is on, which it is not by
+    /// default). Whether the certificate authority can be asked about revocation is
+    /// shown as a separate information row, since the portal does not need it.
     /// </summary>
     public partial class SbiConnectionCheck : AdminPage
     {
@@ -102,10 +110,12 @@ namespace KPSCExamPortal.Admin
 
                 if (tcpOk)
                 {
-                    Row t12 = TlsCheck("TLS 1.2 handshake", host, addresses[0], SslProtocols.Tls12);
-                    Row t13 = TlsCheck("TLS 1.3 handshake", host, addresses[0], (SslProtocols)OutboundTls.Tls13);
+                    X509Certificate2Collection certificates = null;
+                    Row t12 = TlsCheck("TLS 1.2 handshake", host, addresses[0], SslProtocols.Tls12, ref certificates);
+                    Row t13 = TlsCheck("TLS 1.3 handshake", host, addresses[0], (SslProtocols)OutboundTls.Tls13, ref certificates);
                     rows.Add(t12);
                     rows.Add(t13);
+                    rows.Add(RevocationCheck(certificates));
                     tls12Ok = t12.Ok == true;
                     tls13Ok = t13.Ok == true;
                 }
@@ -258,8 +268,42 @@ namespace KPSCExamPortal.Admin
             }
         }
 
-        private static Row TlsCheck(string label, string host, IPAddress address, SslProtocols protocols)
+        /// <summary>
+        /// One handshake that accepts SBI's certificate by the portal's own rules:
+        /// no certificate errors (trusted chain, right name), and revocation checked
+        /// only when the portal checks it. The certificates SBI sent (its own first,
+        /// then the chain) are passed back for the revocation row.
+        /// </summary>
+        private static Row TlsCheck(string label, string host, IPAddress address, SslProtocols protocols,
+                                    ref X509Certificate2Collection serverCertificates)
         {
+            SslPolicyErrors errors = SslPolicyErrors.None;
+            string chainProblems = "";
+            X509Certificate2Collection received = null;
+
+            // The decision the portal's own HTTPS calls make (they set no validation
+            // callback): the certificate is accepted only when Windows finds no error.
+            RemoteCertificateValidationCallback validate = (sender, certificate, chain, policyErrors) =>
+            {
+                errors = policyErrors;
+
+                if (certificate != null)
+                {
+                    received = new X509Certificate2Collection(new X509Certificate2(certificate.GetRawCertData()));
+
+                    if (chain != null)
+                    {
+                        for (int i = 1; i < chain.ChainElements.Count; i++)
+                            received.Add(new X509Certificate2(chain.ChainElements[i].Certificate.RawData));
+                    }
+                }
+
+                if (chain != null)
+                    chainProblems = ChainProblems(chain);
+
+                return policyErrors == SslPolicyErrors.None;
+            };
+
             try
             {
                 using (TcpClient tcp = Connect(address))
@@ -267,14 +311,13 @@ namespace KPSCExamPortal.Admin
                     if (tcp == null)
                         return new Row { Check = label, Ok = false, Result = "No network connection within " + TimeoutMs / 1000 + " s." };
 
-                    using (SslStream ssl = new SslStream(tcp.GetStream(), false))
+                    using (SslStream ssl = new SslStream(tcp.GetStream(), false, validate))
                     {
                         ssl.ReadTimeout = TimeoutMs;
                         ssl.WriteTimeout = TimeoutMs;
-                        ssl.AuthenticateAsClient(host, null, protocols, true);
+                        ssl.AuthenticateAsClient(host, null, protocols, ServicePointManager.CheckCertificateRevocationList);
 
-                        string subject = ssl.RemoteCertificate != null ? ssl.RemoteCertificate.Subject : "";
-                        Match cn = Regex.Match(subject, @"CN=([^,]+)");
+                        X509Certificate remote = ssl.RemoteCertificate;
 
                         return new Row
                         {
@@ -282,15 +325,170 @@ namespace KPSCExamPortal.Admin
                             Ok = true,
                             Result = "Works: " + ProtocolName(ssl.SslProtocol) + ", " + ssl.CipherAlgorithm + " " + ssl.CipherStrength +
                                      "-bit, key exchange " + KeyExchangeName(ssl.KeyExchangeAlgorithm) +
-                                     "; certificate " + (cn.Success ? cn.Groups[1].Value : subject) + "."
+                                     (remote == null ? "." : "; certificate " + CommonName(remote.Subject) +
+                                                             ", issued by " + CommonName(remote.Issuer) + ".")
                         };
                     }
                 }
             }
             catch (Exception ex)
             {
+                if (errors != SslPolicyErrors.None)
+                    return new Row { Check = label, Ok = false, Result = CertificateProblem(host, errors, chainProblems, received) };
+
                 return new Row { Check = label, Ok = false, Result = Describe(ex) };
             }
+            finally
+            {
+                if (serverCertificates == null && received != null)
+                    serverCertificates = received;
+            }
+        }
+
+        /// <summary>Why SBI's certificate was refused, in the words an admin can pass on.</summary>
+        private static string CertificateProblem(string host, SslPolicyErrors errors, string chainProblems,
+                                                 X509Certificate2Collection received)
+        {
+            List<string> reasons = new List<string>();
+
+            if ((errors & SslPolicyErrors.RemoteCertificateNotAvailable) != 0)
+                reasons.Add("no certificate was sent");
+
+            if ((errors & SslPolicyErrors.RemoteCertificateNameMismatch) != 0)
+                reasons.Add("it is not issued for " + host);
+
+            if ((errors & SslPolicyErrors.RemoteCertificateChainErrors) != 0)
+                reasons.Add("its chain is not trusted" + (chainProblems.Length > 0 ? " (" + chainProblems + ")" : ""));
+
+            string text = "SBI's certificate was not accepted: " + string.Join("; ", reasons) + ".";
+
+            if (received != null && received.Count > 0)
+            {
+                X509Certificate2 leaf = received[0];
+                text += " Certificate " + CommonName(leaf.Subject) + ", issued by " + CommonName(leaf.Issuer) +
+                        ", valid until " + leaf.NotAfter.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) + ".";
+            }
+
+            return text + " SBI's own certificate is issued by DigiCert (checked 5-Dec-2026). If this one is issued " +
+                   "by someone else, a firewall or proxy is inspecting HTTPS and putting its own certificate in " +
+                   "place of SBI's: ask the data centre to exclude " + host + " from SSL inspection.";
+        }
+
+        /// <summary>
+        /// Asks the certificate authority (CRL / OCSP) whether SBI's certificate is
+        /// revoked. Information only: like .NET by default, the portal's own calls do
+        /// not check revocation, so a server that cannot reach the certificate
+        /// authority still checks payments. Only a certificate found revoked is a problem.
+        /// </summary>
+        private static Row RevocationCheck(X509Certificate2Collection serverCertificates)
+        {
+            const string label = "Certificate revocation (not used by the portal)";
+
+            if (serverCertificates == null || serverCertificates.Count == 0)
+                return Info(label, "Not checked: no certificate was received from SBI.");
+
+            try
+            {
+                using (X509Chain chain = new X509Chain())
+                {
+                    chain.ChainPolicy.RevocationMode = X509RevocationMode.Online;
+                    chain.ChainPolicy.RevocationFlag = X509RevocationFlag.ExcludeRoot;
+                    chain.ChainPolicy.UrlRetrievalTimeout = TimeSpan.FromMilliseconds(TimeoutMs);
+
+                    for (int i = 1; i < serverCertificates.Count; i++)
+                        chain.ChainPolicy.ExtraStore.Add(serverCertificates[i]);
+
+                    if (chain.Build(serverCertificates[0]))
+                    {
+                        return new Row
+                        {
+                            Check = label,
+                            Ok = true,
+                            Result = "The certificate authority confirms SBI's certificate is not revoked."
+                        };
+                    }
+
+                    X509ChainStatusFlags found = chain.ChainStatus.Aggregate(
+                        X509ChainStatusFlags.NoError, (all, s) => all | s.Status);
+                    string problems = ChainProblems(chain);
+
+                    if ((found & X509ChainStatusFlags.Revoked) != 0)
+                    {
+                        return new Row
+                        {
+                            Check = label,
+                            Ok = false,
+                            Result = "SBI's certificate is revoked (" + problems + "). Tell SBI ePay support."
+                        };
+                    }
+
+                    const X509ChainStatusFlags unknown =
+                        X509ChainStatusFlags.RevocationStatusUnknown | X509ChainStatusFlags.OfflineRevocation;
+
+                    if ((found & ~unknown) == 0)
+                    {
+                        string servers = RevocationServers(chain);
+
+                        return Info(label, "Could not be checked (" + problems + "): this server cannot reach the " +
+                            "certificate authority's revocation servers" + (servers.Length > 0 ? " (" + servers + ", port 80)" : "") +
+                            ", most likely blocked by the data-centre firewall. The portal does not need this check. " +
+                            "To make it work, ask the data centre to allow outgoing HTTP to those addresses.");
+                    }
+
+                    return Info(label, "Not confirmed: " + problems + ". The handshake rows show whether the portal accepts the certificate.");
+                }
+            }
+            catch (Exception ex)
+            {
+                return Info(label, "Could not be checked: " + Describe(ex));
+            }
+        }
+
+        /// <summary>The chain's problems, for example "RevocationStatusUnknown, OfflineRevocation".</summary>
+        private static string ChainProblems(X509Chain chain)
+        {
+            return string.Join(", ", chain.ChainStatus.Select(s => s.Status.ToString()).Distinct());
+        }
+
+        /// <summary>Host names of the CRL and OCSP / issuer addresses in the chain (the root excluded).</summary>
+        private static string RevocationServers(X509Chain chain)
+        {
+            List<string> hosts = new List<string>();
+
+            for (int i = 0; i < chain.ChainElements.Count; i++)
+            {
+                X509Certificate2 cert = chain.ChainElements[i].Certificate;
+
+                // A self-signed certificate is the root: its revocation is not checked.
+                if (i > 0 && cert.Subject == cert.Issuer)
+                    continue;
+
+                foreach (X509Extension extension in cert.Extensions)
+                {
+                    string oid = extension.Oid == null ? "" : extension.Oid.Value;
+
+                    // 2.5.29.31: CRL distribution points; 1.3.6.1.5.5.7.1.1: authority information access.
+                    if (oid != "2.5.29.31" && oid != "1.3.6.1.5.5.7.1.1")
+                        continue;
+
+                    foreach (Match m in Regex.Matches(extension.Format(false), @"https?://[^\s,]+"))
+                    {
+                        Uri uri;
+
+                        if (Uri.TryCreate(m.Value, UriKind.Absolute, out uri) && !hosts.Contains(uri.Host))
+                            hosts.Add(uri.Host);
+                    }
+                }
+            }
+
+            return string.Join(", ", hosts);
+        }
+
+        private static string CommonName(string distinguishedName)
+        {
+            Match cn = Regex.Match(distinguishedName ?? "", @"CN=([^,]+)");
+
+            return cn.Success ? cn.Groups[1].Value.Trim() : distinguishedName;
         }
 
         private static Row StatusQueryCheck(string orderNo)
@@ -364,7 +562,7 @@ namespace KPSCExamPortal.Admin
                        ". Ask the data centre to allow outgoing HTTPS (port 443) from this server to " + host + ".";
 
             if (!tls12Ok && !tls13Ok)
-                return "The connection opens but is cut during the secure (TLS) handshake. Most likely a data-centre " +
+                return "The connection opens but the secure (TLS) handshake fails. Most likely a data-centre " +
                        "firewall or proxy inspecting HTTPS, or Windows TLS settings: see the rows marked Problem.";
 
             return "The secure connection works, but the status query fails: see its row. If a proxy is listed, " +
