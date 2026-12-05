@@ -4,6 +4,11 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%-- SBI ePay accepts a payment request only from the merchant's registered
+         address, which it checks against the Referer the browser sends. The site's
+         Referrer-Policy (Web.config) gives other sites only "https://host/", so
+         this page sends its full address (HTTPS only; it holds nothing secret). --%>
+    <meta name="referrer" content="no-referrer-when-downgrade" />
     <title>Redirecting to SBI ePay</title>
     <script src="<%: ResolveUrl("~/Scripts/no-context-menu.js") %>"></script>
 </head>
