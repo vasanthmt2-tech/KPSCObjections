@@ -18,7 +18,7 @@ namespace KPSCExamPortal.Admin
 {
     /// <summary>
     /// Admin page for loading the candidates of an examination into
-    /// dbo.MarksCandidate, the one candidate list of the portal: candidates
+    /// dbo.Candidates, the one candidate list of the portal: candidates
     /// sign in with registration number and Date of Birth, and key answer objections,
     /// marks objections and results all read it. One examination at a time;
     /// also lists and deletes candidates.
@@ -48,7 +48,7 @@ namespace KPSCExamPortal.Admin
         // 10 minutes (Web.config executionTimeout for this page).
         private const int UploadSqlTimeoutSeconds = 300;
 
-        // MarksCandidate.ExamCode is char(1).
+        // Candidates.ExamCode is char(1).
         private const int MaxExamCodeLength = 1;
 
         private static readonly Regex RegNoPattern = new Regex(@"^[A-Za-z0-9]{1,10}$");
@@ -150,7 +150,7 @@ namespace KPSCExamPortal.Admin
         }
 
         private const string CandidateFilter = @"
-                  FROM dbo.MarksCandidate
+                  FROM dbo.Candidates
                   WHERE ExamCode = @ExamCode
                     AND (@Search = ''
                          OR RegNo  LIKE @Like ESCAPE '\'
@@ -358,7 +358,7 @@ namespace KPSCExamPortal.Admin
         }
 
         /// <summary>
-        /// Inserts the candidates into dbo.MarksCandidate. Registration
+        /// Inserts the candidates into dbo.Candidates. Registration
         /// numbers that already exist cancel the whole upload.
         /// </summary>
         private void SaveCandidates(string examCode, DataTable candidates)
@@ -388,13 +388,13 @@ namespace KPSCExamPortal.Admin
                         RejectIfAny(con, transaction,
                             @"SELECT u.RegNo
                               FROM #CandidateUpload u
-                              INNER JOIN dbo.MarksCandidate c ON c.RegNo = u.RegNo
+                              INNER JOIN dbo.Candidates c ON c.RegNo = u.RegNo
                               ORDER BY u.RegNo",
                             null,
                             " hall ticket number(s) in the file already exist: ");
 
                         using (SqlCommand cmd = new SqlCommand(
-                            @"INSERT INTO dbo.MarksCandidate (Applno, RegNo, Name, Dob, ExamCode)
+                            @"INSERT INTO dbo.Candidates (Applno, RegNo, Name, Dob, ExamCode)
                               SELECT Applno, RegNo, Name, Dob, @ExamCode
                               FROM #CandidateUpload", con, transaction))
                         {
@@ -580,7 +580,7 @@ namespace KPSCExamPortal.Admin
                             // under a second. ExamCode is char(1), written only by step 1.
                             @"SELECT DISTINCT u.RegNo
                               FROM #VersionUpload u
-                              WHERE NOT EXISTS (SELECT 1 FROM dbo.MarksCandidate c
+                              WHERE NOT EXISTS (SELECT 1 FROM dbo.Candidates c
                                                 WHERE c.RegNo = u.RegNo AND c.ExamCode = @ExamCode)
                               ORDER BY u.RegNo",
                             examCode,
@@ -588,11 +588,11 @@ namespace KPSCExamPortal.Admin
 
                         using (SqlCommand cmd = new SqlCommand(
                             @"UPDATE c SET P1VersionCode = u.Version, P1Barcode = u.Barcode
-                              FROM dbo.MarksCandidate c
+                              FROM dbo.Candidates c
                               INNER JOIN #VersionUpload u ON u.RegNo = c.RegNo AND u.Paper = 'P1';
 
                               UPDATE c SET P2VersionCode = u.Version, P2Barcode = u.Barcode
-                              FROM dbo.MarksCandidate c
+                              FROM dbo.Candidates c
                               INNER JOIN #VersionUpload u ON u.RegNo = c.RegNo AND u.Paper = 'P2';", con, transaction))
                         {
                             cmd.CommandTimeout = UploadSqlTimeoutSeconds;
@@ -643,7 +643,7 @@ namespace KPSCExamPortal.Admin
                       BEGIN TRAN;
 
                       DELETE c
-                      FROM dbo.MarksCandidate c
+                      FROM dbo.Candidates c
                       WHERE c.ExamCode = @ExamCode AND NOT " + HasRecordsCondition + @";
 
                       DECLARE @Deleted int = @@ROWCOUNT;
@@ -651,7 +651,7 @@ namespace KPSCExamPortal.Admin
                       COMMIT;
 
                       SELECT @Deleted AS Deleted,
-                             (SELECT COUNT(*) FROM dbo.MarksCandidate c
+                             (SELECT COUNT(*) FROM dbo.Candidates c
                               WHERE c.ExamCode = @ExamCode) AS Kept;",
                     new SqlParameter("@ExamCode", SqlDbType.VarChar, 5) { Value = examCode });
 

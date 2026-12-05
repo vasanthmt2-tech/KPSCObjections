@@ -594,7 +594,7 @@ BEGIN
                        @LockOwner = 'Transaction', @LockTimeout = 10000;
 
     IF NOT EXISTS (SELECT 1
-                   FROM dbo.MarksCandidate c
+                   FROM dbo.Candidates c
                    INNER JOIN dbo.Exam e ON e.ExamCode = LTRIM(RTRIM(c.ExamCode))
                    WHERE c.RegNo = @RegNo
                      AND (e.ObjectionStart IS NULL OR e.ObjectionStart <= GETDATE())

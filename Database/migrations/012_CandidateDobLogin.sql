@@ -11,8 +11,9 @@
 -- portal. They are left in place; drop them once no older version of the
 -- portal runs against this database.
 --
--- 014_DropCandidate.sql later moves the portal to dbo.MarksCandidate and
--- drops dbo.Candidate; on a database without it, this script does nothing.
+-- 014_Candidates.sql later moves the portal to the one candidate list,
+-- dbo.Candidates, and drops dbo.Candidate; on a database without it, this
+-- script does nothing.
 
 IF OBJECT_ID('dbo.Candidate', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.Candidate', 'FailedLogins') IS NULL

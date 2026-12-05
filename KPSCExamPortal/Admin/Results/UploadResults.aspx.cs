@@ -98,7 +98,7 @@ namespace KPSCExamPortal.Admin.Results
                          ISNULL(MAX(s.SubjectDescription), r.Paper) AS SubjectDesc,
                          COUNT(*) AS Candidates
                   FROM dbo.OmrResult r
-                  INNER JOIN dbo.MarksCandidate c ON c.RegNo = r.RegNo AND c.ExamCode = @ExamCode
+                  INNER JOIN dbo.Candidates c ON c.RegNo = r.RegNo AND c.ExamCode = @ExamCode
                   LEFT JOIN dbo.Subject s ON s.ExamCode = @ExamCode AND s.PaperCode = r.Paper
                   GROUP BY r.Paper
                   ORDER BY r.Paper",
@@ -391,7 +391,7 @@ namespace KPSCExamPortal.Admin.Results
                         using (SqlCommand check = new SqlCommand(
                             @"SELECT u.RegNo, COUNT(*) OVER () AS Total
                               FROM #OmrUpload u
-                              WHERE NOT EXISTS (SELECT 1 FROM dbo.MarksCandidate c
+                              WHERE NOT EXISTS (SELECT 1 FROM dbo.Candidates c
                                                 WHERE c.RegNo = u.RegNo AND c.ExamCode = @ExamCode)
                               ORDER BY u.RegNo
                               OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY;",
@@ -657,7 +657,7 @@ namespace KPSCExamPortal.Admin.Results
                 // examination column, and other examinations use the same papers.
                 int deleted = sh.ExecuteNonQuery(
                     @"DELETE r FROM dbo.OmrResult r
-                      INNER JOIN dbo.MarksCandidate c ON c.RegNo = r.RegNo AND c.ExamCode = @ExamCode
+                      INNER JOIN dbo.Candidates c ON c.RegNo = r.RegNo AND c.ExamCode = @ExamCode
                       WHERE r.Paper = @PaperCode",
                     new SqlParameter("@ExamCode", SqlDbType.VarChar, 5) { Value = examCode },
                     new SqlParameter("@PaperCode", SqlDbType.VarChar, 2) { Value = paper });

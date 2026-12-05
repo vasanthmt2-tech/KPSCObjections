@@ -30,7 +30,7 @@ namespace KPSCExamPortal.Admin.Objections
         // Objections of the selected examination, with their payment (if any).
         private const string Base = @"
             FROM dbo.Objections o
-            INNER JOIN dbo.MarksCandidate c ON c.RegNo = o.Regno AND c.ExamCode = @ExamCode
+            INNER JOIN dbo.Candidates c ON c.RegNo = o.Regno AND c.ExamCode = @ExamCode
             LEFT JOIN dbo.PaymentTransactions p ON p.PaymentId = o.PaymentId";
 
         private const string IsSubmitted = "p.PaymentStatus = 'SUCCESS'";
@@ -154,11 +154,11 @@ namespace KPSCExamPortal.Admin.Objections
                       COUNT(CASE WHEN p.PaymentStatus = 'PENDING' THEN 1 END) AS Pending,
                       COUNT(CASE WHEN p.PaymentStatus = 'FAILED' THEN 1 END) AS Failed
                   FROM dbo.PaymentTransactions p
-                  INNER JOIN dbo.MarksCandidate c ON c.RegNo = p.RegNo AND c.ExamCode = @ExamCode",
+                  INNER JOIN dbo.Candidates c ON c.RegNo = p.RegNo AND c.ExamCode = @ExamCode",
                 ExamParam()).Rows[0];
 
             int candidates = Convert.ToInt32(sh.ExecuteScalar(
-                "SELECT COUNT(*) FROM dbo.MarksCandidate WHERE ExamCode = @ExamCode", ExamParam()));
+                "SELECT COUNT(*) FROM dbo.Candidates WHERE ExamCode = @ExamCode", ExamParam()));
 
             int submitted = Convert.ToInt32(o["Submitted"]);
             int submittedCandidates = Convert.ToInt32(o["SubmittedCandidates"]);
@@ -354,7 +354,7 @@ namespace KPSCExamPortal.Admin.Objections
                       SELECT CAST(COALESCE(p.PaymentDate, p.VerifiedDate, p.CreatedDate) AS date) AS Day,
                              SUM(p.Amount) AS Collected
                       FROM dbo.PaymentTransactions p
-                      INNER JOIN dbo.MarksCandidate c ON c.RegNo = p.RegNo AND c.ExamCode = @ExamCode
+                      INNER JOIN dbo.Candidates c ON c.RegNo = p.RegNo AND c.ExamCode = @ExamCode
                       WHERE p.PaymentStatus = 'SUCCESS'
                       GROUP BY CAST(COALESCE(p.PaymentDate, p.VerifiedDate, p.CreatedDate) AS date))
                   SELECT ob.Day, ob.Objections, ob.Candidates, ISNULL(pay.Collected, 0) AS Collected

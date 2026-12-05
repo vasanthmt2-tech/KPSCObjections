@@ -17,12 +17,12 @@ using KPSCObjections.DLL;
 namespace KPSCObjections
 {
     /// <summary>
-    /// Admin page for loading candidates from an Excel file into dbo.MarksCandidate,
+    /// Admin page for loading candidates from an Excel file into dbo.Candidates,
     /// one examination at a time, and for viewing and deleting them. It is the
     /// one candidate list of the database: the Exam Portal and the marks
     /// objection app use the same table.
     ///
-    /// The Excel columns are the MarksCandidate table's own columns (its
+    /// The Excel columns are the Candidates table's own columns (its
     /// barcode and login lockout columns are not in the file); the
     /// examination comes from the dropdown. No other table is used.
     ///
@@ -38,7 +38,7 @@ namespace KPSCObjections
         private const int MaxErrorsShown = 10;
         private const int ColumnCount = 6;
 
-        // MarksCandidate.ExamCode is char(1).
+        // Candidates.ExamCode is char(1).
         private const int MaxExamCodeLength = 1;
 
         private static readonly Regex RegNoPattern = new Regex(@"^[A-Za-z0-9]{1,10}$");
@@ -54,7 +54,7 @@ namespace KPSCObjections
             new[] { "P2VERSIONCODE", "P2VERSION" }
         };
 
-        // The MarksCandidate table's columns, in the order expected in the file.
+        // The Candidates table's columns, in the order expected in the file.
         private static readonly string[] HeaderNames =
         {
             "Applno", "RegNo", "Name", "Dob", "P1VersionCode", "P2VersionCode"
@@ -143,7 +143,7 @@ namespace KPSCObjections
 
             DataTable dt = sh.ExecuteDataTable(
                 @"SELECT Applno, RegNo, Name, Dob, P1VersionCode, P2VersionCode
-                  FROM dbo.MarksCandidate
+                  FROM dbo.Candidates
                   WHERE LTRIM(RTRIM(ExamCode)) = @ExamCode
                     AND (@Search = ''
                          OR RegNo  LIKE @Like ESCAPE '\'
@@ -272,7 +272,7 @@ namespace KPSCObjections
         }
 
         /// <summary>
-        /// Reads the first worksheet into a table shaped like dbo.MarksCandidate.
+        /// Reads the first worksheet into a table shaped like dbo.Candidates.
         /// Problems are added to <paramref name="errors"/>; reading continues
         /// so the admin sees several at once.
         /// </summary>
@@ -363,7 +363,7 @@ namespace KPSCObjections
         }
 
         /// <summary>
-        /// Inserts the candidates into dbo.MarksCandidate. Register numbers that
+        /// Inserts the candidates into dbo.Candidates. Register numbers that
         /// already exist cancel the whole upload.
         /// </summary>
         private void SaveCandidates(string examCode, DataTable candidates)
@@ -407,7 +407,7 @@ namespace KPSCObjections
                         using (SqlCommand cmd = new SqlCommand(
                             @"SELECT u.RegNo
                               FROM #CandidateUpload u
-                              INNER JOIN dbo.MarksCandidate c ON c.RegNo = u.RegNo
+                              INNER JOIN dbo.Candidates c ON c.RegNo = u.RegNo
                               ORDER BY u.RegNo", con, transaction))
                         using (SqlDataReader reader = cmd.ExecuteReader())
                         {
@@ -430,7 +430,7 @@ namespace KPSCObjections
                         }
 
                         using (SqlCommand cmd = new SqlCommand(
-                            @"INSERT INTO dbo.MarksCandidate
+                            @"INSERT INTO dbo.Candidates
                                   (Applno, RegNo, Name, Dob, P1VersionCode, P2VersionCode, ExamCode)
                               SELECT Applno, RegNo, Name, Dob, P1VersionCode, P2VersionCode, @ExamCode
                               FROM #CandidateUpload", con, transaction))
@@ -473,11 +473,11 @@ namespace KPSCObjections
 
                       DELETE o
                       FROM dbo.CandidateOTP o
-                      INNER JOIN dbo.MarksCandidate c ON c.RegNo = o.RegNo
+                      INNER JOIN dbo.Candidates c ON c.RegNo = o.RegNo
                       WHERE LTRIM(RTRIM(c.ExamCode)) = @ExamCode AND NOT " + HasRecordsCondition + @";
 
                       DELETE c
-                      FROM dbo.MarksCandidate c
+                      FROM dbo.Candidates c
                       WHERE LTRIM(RTRIM(c.ExamCode)) = @ExamCode AND NOT " + HasRecordsCondition + @";
 
                       DECLARE @Deleted int = @@ROWCOUNT;
@@ -485,7 +485,7 @@ namespace KPSCObjections
                       COMMIT;
 
                       SELECT @Deleted AS Deleted,
-                             (SELECT COUNT(*) FROM dbo.MarksCandidate c
+                             (SELECT COUNT(*) FROM dbo.Candidates c
                               WHERE LTRIM(RTRIM(c.ExamCode)) = @ExamCode) AS Kept;",
                     new SqlParameter("@ExamCode", SqlDbType.VarChar, 5) { Value = examCode });
 

@@ -34,9 +34,9 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 3. [ ] **Database migrations:** check which of `Database/migrations/001`–`012` are
        already applied in production, and run the missing ones in order
        (011 adds the marks objection window and is safe to run again).
-       **Not 013 and 014 yet:** 013 drops the candidates' mobile numbers, which
-       the build running before this deployment still reads, and 014 drops
-       `dbo.Candidate`. Run them after step 8 (step 10).
+       **Not 013 and 014 yet:** the build running now still reads the mobile
+       numbers 013 drops and the table name 014 changes. They run in step 8,
+       while the application pool is stopped.
 4. [ ] Stop the site's application pool (or put `app_offline.htm` in the folder).
 5. [ ] Copy the publish folder's contents into the `Objections` application folder.
        **Do not use the publish folder's `connectionStrings.config` and
@@ -46,17 +46,22 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 6. [ ] Copy back `UploadedKeyAnswers\` from step 2.
 7. [ ] Give the application pool identity **write** access to `App_Data\logs` and
        `UploadedKeyAnswers`.
-8. [ ] Application pool: .NET CLR v4.0, Integrated pipeline. Start it.
-9. [ ] Create an admin user if needed (`Database/New-AdminUser.ps1`).
-10. [ ] Run `Database/migrations/013_RemoveMobileNo.sql` (drops `MobileNo`, and the
-        mobile numbers in it, from `MarksCandidate` and `Candidate`; only a backup
-        brings them back). Then Admin > Upload Candidates lists candidates without error.
-11. [ ] Run `Database/migrations/014_DropCandidate.sql`: it copies any candidate found
-        only in the old answer key portal's `dbo.Candidate` into `dbo.MarksCandidate`
-        (the portal's one candidate list), points `dbo.PaymentCreate` at it and drops
-        `dbo.Candidate`. Its first result lists registration numbers in both lists whose
-        examination, name, date of birth or version codes differ (the `MarksCandidate` row is kept):
-        check them. The portal does not use `dbo.Candidate`, so candidates see no change.
+8. [ ] With the application pool still stopped, run in this order:
+       - `Database/migrations/013_RemoveMobileNo.sql`: drops `MobileNo`, and the mobile
+         numbers in it, from the candidate tables (only the backup brings them back).
+       - `Database/migrations/014_Candidates.sql`: renames the candidate list
+         `dbo.MarksCandidate` to `dbo.Candidates`, copies in any candidate found only in
+         the old answer key portal's `dbo.Candidate`, drops `dbo.Candidate` and points
+         both payment procedures at `dbo.Candidates`. Its first result lists registration
+         numbers in both lists whose examination, name, date of birth or version codes
+         differ (the `dbo.Candidates` row is kept): check them.
+
+       The new build fails until 014 has run, and the old build fails after it. If the
+       marks objection or OMR result portal still runs separately on this database, give
+       it its new build in the same stop.
+9. [ ] Application pool: .NET CLR v4.0, Integrated pipeline. Start it.
+       Admin > Upload Candidates lists the candidates.
+10. [ ] Create an admin user if needed (`Database/New-AdminUser.ps1`).
 
 ## Check after going live
 
@@ -80,4 +85,6 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 ## If something goes wrong
 
 Stop the app pool, restore the zipped `Objections` folder from step 1, start the
-app pool. Restore the database backup only if a migration caused the problem.
+app pool. Once step 8 has run, the old build also needs the database backup from
+step 1 (it uses `dbo.MarksCandidate` and the mobile numbers); restore it too,
+knowing that anything saved since the backup is lost.

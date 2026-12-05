@@ -105,7 +105,7 @@ namespace KPSCExamPortal.Admin.Marks
                 ExamParam()).Rows[0];
 
             int candidates = Convert.ToInt32(sh.ExecuteScalar(
-                "SELECT COUNT(*) FROM dbo.MarksCandidate WHERE ExamCode = @ExamCode", ExamParam()));
+                "SELECT COUNT(*) FROM dbo.Candidates WHERE ExamCode = @ExamCode", ExamParam()));
 
             int submitted = Convert.ToInt32(o["Submitted"]);
             int submittedCandidates = Convert.ToInt32(o["SubmittedCandidates"]);

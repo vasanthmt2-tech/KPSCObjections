@@ -9,6 +9,9 @@
 -- birth (Login.aspx.cs). FailedLogins counts wrong dates of birth in a row;
 -- after CandidateLoginMaxFailures (Web.config) the registration number is
 -- locked until LockedUntil.
+--
+-- 014_Candidates.sql renames this table to dbo.Candidates, the one
+-- candidate list of every portal. Once it has, this script does nothing.
 
 -- Same columns as dbo.Candidate, plus each paper's answer sheet barcode and
 -- the login lockout. Two Excel files fill it (UploadCandidates.aspx.cs):
@@ -16,6 +19,7 @@
 -- name, date of birth) and the version code file (RegNo, version, barcode
 -- and paper, one row per candidate per paper).
 IF OBJECT_ID('dbo.MarksCandidate', 'U') IS NULL
+   AND OBJECT_ID('dbo.Candidates', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.MarksCandidate
     (
@@ -39,21 +43,25 @@ GO
 
 -- For a database where an earlier draft of this script created the table
 -- without the lockout columns.
-IF COL_LENGTH('dbo.MarksCandidate', 'FailedLogins') IS NULL
+IF OBJECT_ID('dbo.MarksCandidate', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.MarksCandidate', 'FailedLogins') IS NULL
     ALTER TABLE dbo.MarksCandidate
         ADD FailedLogins int NOT NULL CONSTRAINT DF_MarksCandidate_FailedLogins DEFAULT (0);
 GO
 
-IF COL_LENGTH('dbo.MarksCandidate', 'LockedUntil') IS NULL
+IF OBJECT_ID('dbo.MarksCandidate', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.MarksCandidate', 'LockedUntil') IS NULL
     ALTER TABLE dbo.MarksCandidate ADD LockedUntil datetime2(0) NULL;
 GO
 
 -- Answer sheet barcodes, one per paper, from the version code file.
-IF COL_LENGTH('dbo.MarksCandidate', 'P1Barcode') IS NULL
+IF OBJECT_ID('dbo.MarksCandidate', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.MarksCandidate', 'P1Barcode') IS NULL
     ALTER TABLE dbo.MarksCandidate ADD P1Barcode varchar(20) NULL;
 GO
 
-IF COL_LENGTH('dbo.MarksCandidate', 'P2Barcode') IS NULL
+IF OBJECT_ID('dbo.MarksCandidate', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.MarksCandidate', 'P2Barcode') IS NULL
     ALTER TABLE dbo.MarksCandidate ADD P2Barcode varchar(20) NULL;
 GO
 

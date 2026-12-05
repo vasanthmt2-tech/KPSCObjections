@@ -31,7 +31,7 @@ namespace KPSCObjections
         private const string DetailsFrom = @"
             FROM dbo.Objections o
             INNER JOIN dbo.PaymentTransactions p ON p.PaymentId = o.PaymentId AND p.PaymentStatus = 'SUCCESS'
-            INNER JOIN dbo.MarksCandidate c ON c.RegNo = o.RegNo
+            INNER JOIN dbo.Candidates c ON c.RegNo = o.RegNo
             LEFT JOIN dbo.ObjectionsDocument d ON d.RegNo = o.RegNo AND d.PaperCode = o.PaperCode AND d.QuestionNo = o.QuestionNo
             LEFT JOIN dbo.Exam e ON e.ExamCode = c.ExamCode
             LEFT JOIN dbo.Subject s ON s.PaperCode = o.PaperCode AND s.ExamCode = c.ExamCode";
@@ -161,7 +161,7 @@ INNER JOIN dbo.PaymentTransactions p
     ON p.PaymentId = o.PaymentId
     AND p.PaymentStatus = 'SUCCESS'
 
-INNER JOIN dbo.MarksCandidate c
+INNER JOIN dbo.Candidates c
     ON c.RegNo = o.RegNo
 
 LEFT JOIN dbo.Exam e
@@ -223,7 +223,7 @@ FROM dbo.Objections o
 INNER JOIN dbo.PaymentTransactions p
     ON p.PaymentId = o.PaymentId
    AND p.PaymentStatus = 'SUCCESS'
-INNER JOIN dbo.MarksCandidate c
+INNER JOIN dbo.Candidates c
     ON c.RegNo = o.RegNo
 INNER JOIN dbo.KeyAnswers ka
     ON ka.ExamCode = c.ExamCode
@@ -440,7 +440,7 @@ FROM dbo.Objections o
 INNER JOIN dbo.PaymentTransactions p
     ON p.PaymentId = o.PaymentId
    AND p.PaymentStatus = 'SUCCESS'
-INNER JOIN dbo.MarksCandidate c
+INNER JOIN dbo.Candidates c
     ON c.RegNo = o.RegNo
 INNER JOIN dbo.Subject s
     ON s.PaperCode = o.PaperCode

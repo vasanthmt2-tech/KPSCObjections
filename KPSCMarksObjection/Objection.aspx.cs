@@ -317,7 +317,7 @@ namespace KPSCMarksObjection
         {
             object version = sh.ExecuteScalar(
                 "SELECT CASE WHEN @PaperCode = 'P1' THEN P1VersionCode ELSE P2VersionCode END " +
-                "FROM dbo.MarksCandidate WHERE RegNo = @RegNo",
+                "FROM dbo.Candidates WHERE RegNo = @RegNo",
                 RegNoParam(),
                 new SqlParameter("@PaperCode", SqlDbType.VarChar, 2) { Value = paperCode });
 

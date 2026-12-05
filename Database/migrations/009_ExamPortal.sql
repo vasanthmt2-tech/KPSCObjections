@@ -6,6 +6,14 @@
 -- portal's list, and that portal still uses it, so it is left as it is; the
 -- combined portal uses this copy, which checks dbo.MarksCandidate instead.
 -- Safe to run again.
+--
+-- 014_Candidates.sql renames dbo.MarksCandidate to dbo.Candidates and from
+-- then on defines this procedure; once it has run, this script does nothing
+-- (SET NOEXEC skips the batches up to SET NOEXEC OFF at the end).
+
+IF OBJECT_ID('dbo.Candidates', 'U') IS NOT NULL
+    SET NOEXEC ON;
+GO
 
 IF OBJECT_ID('dbo.ExamPortalPaymentCreate', 'P') IS NOT NULL DROP PROCEDURE dbo.ExamPortalPaymentCreate;
 GO
@@ -63,4 +71,7 @@ BEGIN
 
     SELECT 'OK' AS Result, @Amount AS Amount;
 END
+GO
+
+SET NOEXEC OFF;
 GO

@@ -86,7 +86,7 @@ namespace KPSCExamPortal.Marks
                   FROM dbo.Subject s
                   LEFT JOIN dbo.MarksObjection m
                          ON m.PaperCode = s.PaperCode AND m.ExamCode = s.ExamCode AND m.Regno = @RegNo
-                  LEFT JOIN dbo.MarksCandidate c
+                  LEFT JOIN dbo.Candidates c
                          ON c.RegNo = @RegNo
                   WHERE s.ExamCode = @ExamCode
                   ORDER BY s.SubjectCode",
@@ -323,7 +323,7 @@ namespace KPSCExamPortal.Marks
         {
             object version = sh.ExecuteScalar(
                 "SELECT CASE WHEN @PaperCode = 'P1' THEN P1VersionCode ELSE P2VersionCode END " +
-                "FROM dbo.MarksCandidate WHERE RegNo = @RegNo",
+                "FROM dbo.Candidates WHERE RegNo = @RegNo",
                 RegNoParam(),
                 new SqlParameter("@PaperCode", SqlDbType.VarChar, 2) { Value = paperCode });
 

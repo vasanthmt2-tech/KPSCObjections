@@ -12,7 +12,7 @@ namespace KPSCExamPortal
 {
     /// <summary>
     /// Candidate login: registration number + examination + date of birth +
-    /// captcha. The candidate comes from dbo.MarksCandidate. One sign-in covers
+    /// captcha. The candidate comes from dbo.Candidates. One sign-in covers
     /// all candidate services (answer key objections, marks objection, result).
     ///
     /// A date of birth is far easier to guess than a secret, so guessing is held
@@ -20,7 +20,7 @@ namespace KPSCExamPortal
     ///  - every attempt needs a new captcha (a captcha is good for one try);
     ///  - after CandidateLoginMaxFailures wrong dates of birth in a row, the
     ///    registration number is locked for CandidateLockoutMinutes (counted in
-    ///    MarksCandidate.FailedLogins / LockedUntil, so it survives restarts);
+    ///    Candidates.FailedLogins / LockedUntil, so it survives restarts);
     ///  - the per-IP limit CandidateLoginPerIpPerMinute.
     /// </summary>
     public partial class Login : System.Web.UI.Page
@@ -115,7 +115,7 @@ namespace KPSCExamPortal
             // past the limit. No row comes back when the registration number is
             // not registered for this examination, or is locked.
             DataTable dt = sh.ExecuteDataTable(
-                @"UPDATE dbo.MarksCandidate
+                @"UPDATE dbo.Candidates
                   SET FailedLogins = FailedLogins + 1
                   OUTPUT inserted.RegNo, inserted.Name, inserted.Dob, inserted.FailedLogins
                   WHERE RegNo = @RegNo AND LTRIM(RTRIM(ExamCode)) = @ExamCode
@@ -145,7 +145,7 @@ namespace KPSCExamPortal
             }
 
             sh.ExecuteNonQuery(
-                @"UPDATE dbo.MarksCandidate SET FailedLogins = 0, LockedUntil = NULL
+                @"UPDATE dbo.Candidates SET FailedLogins = 0, LockedUntil = NULL
                   WHERE RegNo = @RegNo AND LTRIM(RTRIM(ExamCode)) = @ExamCode",
                 RegNoParam(regNo),
                 ExamCodeParam(examCode));
@@ -176,7 +176,7 @@ namespace KPSCExamPortal
             int lockMinutes = RequestThrottle.Setting("CandidateLockoutMinutes", 30);
 
             sh.ExecuteNonQuery(
-                @"UPDATE dbo.MarksCandidate
+                @"UPDATE dbo.Candidates
                   SET FailedLogins = 0, LockedUntil = DATEADD(MINUTE, @Minutes, GETDATE())
                   WHERE RegNo = @RegNo AND LTRIM(RTRIM(ExamCode)) = @ExamCode",
                 RegNoParam(regNo),
@@ -192,7 +192,7 @@ namespace KPSCExamPortal
         {
             object seconds = sh.ExecuteScalar(
                 @"SELECT DATEDIFF(SECOND, GETDATE(), LockedUntil)
-                  FROM dbo.MarksCandidate
+                  FROM dbo.Candidates
                   WHERE RegNo = @RegNo AND LTRIM(RTRIM(ExamCode)) = @ExamCode AND LockedUntil > GETDATE()",
                 RegNoParam(regNo),
                 ExamCodeParam(examCode));

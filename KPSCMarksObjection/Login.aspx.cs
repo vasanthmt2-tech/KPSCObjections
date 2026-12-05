@@ -12,14 +12,14 @@ namespace KPSCMarksObjection
 {
     /// <summary>
     /// Candidate login: registration number + examination + date of birth +
-    /// captcha. The candidate comes from dbo.MarksCandidate.
+    /// captcha. The candidate comes from dbo.Candidates.
     ///
     /// A date of birth is far easier to guess than an OTP, so guessing is held
     /// back three ways:
     ///  - every attempt needs a new captcha (a captcha is good for one try);
     ///  - after CandidateLoginMaxFailures wrong dates of birth in a row, the
     ///    registration number is locked for CandidateLockoutMinutes (counted in
-    ///    MarksCandidate.FailedLogins / LockedUntil, so it survives restarts);
+    ///    Candidates.FailedLogins / LockedUntil, so it survives restarts);
     ///  - the per-IP limit CandidateLoginPerIpPerMinute.
     /// </summary>
     public partial class Login : System.Web.UI.Page
@@ -114,7 +114,7 @@ namespace KPSCMarksObjection
             // past the limit. No row comes back when the registration number is
             // not registered for this examination, or is locked.
             DataTable dt = sh.ExecuteDataTable(
-                @"UPDATE dbo.MarksCandidate
+                @"UPDATE dbo.Candidates
                   SET FailedLogins = FailedLogins + 1
                   OUTPUT inserted.RegNo, inserted.Name, inserted.Dob, inserted.FailedLogins
                   WHERE RegNo = @RegNo AND LTRIM(RTRIM(ExamCode)) = @ExamCode
@@ -144,7 +144,7 @@ namespace KPSCMarksObjection
             }
 
             sh.ExecuteNonQuery(
-                "UPDATE dbo.MarksCandidate SET FailedLogins = 0, LockedUntil = NULL WHERE RegNo = @RegNo",
+                "UPDATE dbo.Candidates SET FailedLogins = 0, LockedUntil = NULL WHERE RegNo = @RegNo",
                 RegNoParam(regNo));
 
             ObjectionSession.LoginDetails details = new ObjectionSession.LoginDetails();
@@ -172,7 +172,7 @@ namespace KPSCMarksObjection
             int lockMinutes = RequestThrottle.Setting("CandidateLockoutMinutes", 30);
 
             sh.ExecuteNonQuery(
-                @"UPDATE dbo.MarksCandidate
+                @"UPDATE dbo.Candidates
                   SET FailedLogins = 0, LockedUntil = DATEADD(MINUTE, @Minutes, GETDATE())
                   WHERE RegNo = @RegNo",
                 RegNoParam(regNo),
@@ -187,7 +187,7 @@ namespace KPSCMarksObjection
         {
             object seconds = sh.ExecuteScalar(
                 @"SELECT DATEDIFF(SECOND, GETDATE(), LockedUntil)
-                  FROM dbo.MarksCandidate
+                  FROM dbo.Candidates
                   WHERE RegNo = @RegNo AND LTRIM(RTRIM(ExamCode)) = @ExamCode AND LockedUntil > GETDATE()",
                 RegNoParam(regNo),
                 new SqlParameter("@ExamCode", SqlDbType.VarChar, 5) { Value = examCode });
