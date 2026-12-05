@@ -147,7 +147,17 @@ namespace KPSCExamPortal.Payments
                     break;
 
                 case SbiStatus.Failed:
-                    if (result.IsQueryRefusal)
+                    if (result.IsRecordOf(payment.OrderNo, payment.Amount, SbiEpay.MerchantId))
+                    {
+                        // SBI's own record of this order (order number, merchant ID,
+                        // amount and the time it received the request) says it
+                        // failed. With no transaction reference (ATRN), SBI turned
+                        // the request away before any payment, for example "Wrong
+                        // Source URL", so no money was taken: the candidate's
+                        // objections are freed and they can pay again.
+                        outcome = Failed;
+                    }
+                    else if (result.IsQueryRefusal)
                     {
                         // SBI refused the status query (e.g. "Wrong Source": this
                         // server is not registered for the query API) or gave no

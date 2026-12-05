@@ -34,12 +34,28 @@ namespace KPSCExamPortal.Payments
         public string Raw;
 
         /// <summary>
+        /// True when this reply is SBI's own record of the given order: it names
+        /// the order number, the merchant ID and the amount, and gives the time
+        /// SBI received the request. A status query that SBI refuses or cannot
+        /// answer carries no such record.
+        /// </summary>
+        public bool IsRecordOf(string orderNo, decimal amount, string merchantId)
+        {
+            return string.Equals(OrderNo, orderNo, StringComparison.Ordinal)
+                && string.Equals(MerchantId, merchantId, StringComparison.Ordinal)
+                && Amount == amount
+                && TransactionDate.HasValue;
+        }
+
+        /// <summary>
         /// True when a FAIL from the status query does not describe a real
         /// transaction: SBI refused or could not answer the query itself (for
         /// example "Wrong Source" when the request does not come from a
         /// registered server), or the reply carries no transaction reference
         /// (ATRN). Such a reply says nothing about whether the candidate paid,
-        /// so it must not mark the payment as failed.
+        /// so it must not mark the payment as failed. (PaymentService.Verify
+        /// first checks <see cref="IsRecordOf"/>: a FAIL that is SBI's record
+        /// of the order is a real outcome even without an ATRN.)
         /// </summary>
         public bool IsQueryRefusal
         {
