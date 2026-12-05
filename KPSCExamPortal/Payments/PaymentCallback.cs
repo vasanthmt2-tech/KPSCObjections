@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using System.Web;
 using KPSCExamPortal.Security;
 
@@ -28,9 +29,23 @@ namespace KPSCExamPortal.Payments
         /// </summary>
         public static string ReadOrderNo(HttpContext context, string field, string source)
         {
-            string data = context.Request.Form[field];
+            SbiResult response = ReadResponse(context, field, source, false);
 
-            if (string.IsNullOrWhiteSpace(data))
+            return response == null ? null : response.OrderNo;
+        }
+
+        /// <summary>
+        /// The decrypted response in the posted field (its OrderNo trimmed and
+        /// never empty), or null when there is none, it cannot be read, or the
+        /// address is refused for now. When <paramref name="fieldRequired"/> is
+        /// true, a post without the field counts as unreadable too.
+        /// </summary>
+        public static SbiResult ReadResponse(HttpContext context, string field, string source, bool fieldRequired)
+        {
+            string data = context.Request.Form[field];
+            bool missing = string.IsNullOrWhiteSpace(data);
+
+            if (missing && !fieldRequired)
                 return null;
 
             string ip = RequestThrottle.ClientIp(context);
@@ -44,18 +59,28 @@ namespace KPSCExamPortal.Payments
 
             string reason;
 
-            try
+            if (missing)
             {
-                string orderNo = SbiEpay.ParseEncryptedResponse(data).OrderNo;
-
-                if (!string.IsNullOrWhiteSpace(orderNo))
-                    return orderNo.Trim();
-
-                reason = "no order number";
+                reason = "no " + field;
             }
-            catch (Exception ex)
+            else
             {
-                reason = ex.GetType().Name;
+                try
+                {
+                    SbiResult response = SbiEpay.ParseEncryptedResponse(data);
+
+                    if (!string.IsNullOrWhiteSpace(response.OrderNo))
+                    {
+                        response.OrderNo = response.OrderNo.Trim();
+                        return response;
+                    }
+
+                    reason = "no order number";
+                }
+                catch (Exception ex)
+                {
+                    reason = ex.GetType().Name;
+                }
             }
 
             bool firstRejection;
@@ -80,6 +105,17 @@ namespace KPSCExamPortal.Payments
                 Refuse(context);
 
             return null;
+        }
+
+        /// <summary>
+        /// A value from a callback made safe for one log line: no control
+        /// characters (no line breaks), at most 40 characters.
+        /// </summary>
+        public static string ForLog(string value)
+        {
+            string text = Regex.Replace(value ?? "", @"\p{C}", " ").Trim();
+
+            return text.Length > 40 ? text.Substring(0, 40) + "..." : text;
         }
 
         private static void Refuse(HttpContext context)

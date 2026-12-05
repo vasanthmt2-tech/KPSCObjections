@@ -59,6 +59,10 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
       the data centre (DNS, port 443, firewall/proxy) or Windows TLS settings block SBI.
 - [ ] **One real ₹50 test payment:** it returns to the portal and shows as paid
       (not left pending). If it stays pending, check `SBIDoubleVerificationUrl`.
+- [ ] SBI's server push arrives: after the test payment, `App_Data\logs` has a line
+      `INFO SBI ePay push for order <order> from <SBI's address> (SBI says ...)`. No such
+      line means SBI has not registered `.../Objections/Objections/PaymentPush.ashx` for
+      the push (payments still complete through the browser return and the 5-minute re-check).
 - [ ] `App_Data\logs`: no errors.
 
 ## If something goes wrong
