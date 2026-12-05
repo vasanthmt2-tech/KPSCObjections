@@ -12,6 +12,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Web;
 using Microsoft.Win32;
 using KPSCExamPortal.Payments;
@@ -35,6 +36,12 @@ namespace KPSCExamPortal.Admin
     public partial class SbiConnectionCheck : AdminPage
     {
         private const int TimeoutMs = 15000;
+
+        /// <summary>Longest the page waits for the certificate revocation row.</summary>
+        private const int RevocationWaitMs = 4000;
+
+        /// <summary>Wait for each CRL / OCSP address while checking revocation.</summary>
+        private const int RevocationUrlTimeoutMs = 3000;
         private const int Port = 443;
 
         // TLS 1.2 cipher suites SBI ePay accepts (checked 5-Dec-2026); TLS 1.3 is also accepted.
@@ -387,13 +394,33 @@ namespace KPSCExamPortal.Admin
             if (serverCertificates == null || serverCertificates.Count == 0)
                 return Info(label, "Not checked: no certificate was received from SBI.");
 
+            string servers = RevocationServers(serverCertificates);
+            string unreachable = "this server cannot reach the certificate authority's revocation servers" +
+                (servers.Length > 0 ? " (" + servers + ", port 80)" : "") +
+                ", most likely blocked by the data-centre firewall. The portal does not need this check. " +
+                "To make it work, ask the data centre to allow outgoing HTTP to those addresses.";
+
+            // Where the firewall drops traffic to the certificate authority, Windows
+            // waits for each CRL / OCSP address in turn (30-40 s in all). The page
+            // waits RevocationWaitMs at most; a check still running then finishes in
+            // the background, each address limited to RevocationUrlTimeoutMs.
+            Task<Row> check = Task.Run(() => BuildRevocationRow(label, serverCertificates, unreachable));
+
+            if (check.Wait(RevocationWaitMs))
+                return check.Result;
+
+            return Info(label, "Could not be checked (no answer within " + RevocationWaitMs / 1000 + " s): " + unreachable);
+        }
+
+        private static Row BuildRevocationRow(string label, X509Certificate2Collection serverCertificates, string unreachable)
+        {
             try
             {
                 using (X509Chain chain = new X509Chain())
                 {
                     chain.ChainPolicy.RevocationMode = X509RevocationMode.Online;
                     chain.ChainPolicy.RevocationFlag = X509RevocationFlag.ExcludeRoot;
-                    chain.ChainPolicy.UrlRetrievalTimeout = TimeSpan.FromMilliseconds(TimeoutMs);
+                    chain.ChainPolicy.UrlRetrievalTimeout = TimeSpan.FromMilliseconds(RevocationUrlTimeoutMs);
 
                     for (int i = 1; i < serverCertificates.Count; i++)
                         chain.ChainPolicy.ExtraStore.Add(serverCertificates[i]);
@@ -426,14 +453,7 @@ namespace KPSCExamPortal.Admin
                         X509ChainStatusFlags.RevocationStatusUnknown | X509ChainStatusFlags.OfflineRevocation;
 
                     if ((found & ~unknown) == 0)
-                    {
-                        string servers = RevocationServers(chain);
-
-                        return Info(label, "Could not be checked (" + problems + "): this server cannot reach the " +
-                            "certificate authority's revocation servers" + (servers.Length > 0 ? " (" + servers + ", port 80)" : "") +
-                            ", most likely blocked by the data-centre firewall. The portal does not need this check. " +
-                            "To make it work, ask the data centre to allow outgoing HTTP to those addresses.");
-                    }
+                        return Info(label, "Could not be checked (" + problems + "): " + unreachable);
 
                     return Info(label, "Not confirmed: " + problems + ". The handshake rows show whether the portal accepts the certificate.");
                 }
@@ -450,17 +470,15 @@ namespace KPSCExamPortal.Admin
             return string.Join(", ", chain.ChainStatus.Select(s => s.Status.ToString()).Distinct());
         }
 
-        /// <summary>Host names of the CRL and OCSP / issuer addresses in the chain (the root excluded).</summary>
-        private static string RevocationServers(X509Chain chain)
+        /// <summary>Host names of the CRL and OCSP / issuer addresses in the certificates (the root excluded).</summary>
+        private static string RevocationServers(X509Certificate2Collection certificates)
         {
             List<string> hosts = new List<string>();
 
-            for (int i = 0; i < chain.ChainElements.Count; i++)
+            foreach (X509Certificate2 cert in certificates)
             {
-                X509Certificate2 cert = chain.ChainElements[i].Certificate;
-
                 // A self-signed certificate is the root: its revocation is not checked.
-                if (i > 0 && cert.Subject == cert.Issuer)
+                if (cert.Subject == cert.Issuer)
                     continue;
 
                 foreach (X509Extension extension in cert.Extensions)
