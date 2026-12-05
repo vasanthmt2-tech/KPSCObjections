@@ -14,8 +14,8 @@ namespace KPSCExamPortal.Objections
     /// taken from the status query.
     ///
     /// Every push that can be read is logged as one INFO line (order number,
-    /// sender's address, SBI's status and the payment's status afterwards), so
-    /// App_Data\logs shows whether SBI's pushes arrive.
+    /// sender's address, SBI's status and message, and the payment's status
+    /// afterwards), so App_Data\logs shows whether SBI's pushes arrive.
     /// </summary>
     public class PaymentPush : IHttpHandler
     {
@@ -38,12 +38,7 @@ namespace KPSCExamPortal.Objections
                 {
                     string status = PaymentService.Verify(push.OrderNo);
 
-                    // Order number, address and statuses only: never the payload.
-                    string sbiStatus = PaymentCallback.ForLog(push.RawStatus);
-
-                    AppLog.Write("INFO", "SBI ePay push for order " + PaymentCallback.ForLog(push.OrderNo) +
-                        " from " + RequestThrottle.ClientIp(context) +
-                        " (SBI says " + (sbiStatus.Length == 0 ? "no status" : sbiStatus) + "): " + Outcome(status));
+                    PaymentCallback.LogCallback(context, "push", push, status);
                 }
             }
             catch (Exception ex)
@@ -54,17 +49,6 @@ namespace KPSCExamPortal.Objections
 
             context.Response.ContentType = "text/plain";
             context.Response.Write("OK");
-        }
-
-        private static string Outcome(string status)
-        {
-            if (status == null)
-                return "no such order in the portal; ignored.";
-
-            if (status == PaymentService.Pending)
-                return "payment still PENDING (the status query did not confirm it).";
-
-            return "payment now " + status + ".";
         }
     }
 }

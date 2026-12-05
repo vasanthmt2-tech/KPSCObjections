@@ -108,14 +108,50 @@ namespace KPSCExamPortal.Payments
         }
 
         /// <summary>
-        /// A value from a callback made safe for one log line: no control
-        /// characters (no line breaks), at most 40 characters.
+        /// Writes one INFO line for a callback that could be read: the order, the
+        /// sender's address, SBI's own status and message, and the payment's status
+        /// after the status query. Never the payload. When SBI turns a request
+        /// away (for example "Wrong Source URL"), this line is where its reason shows.
         /// </summary>
-        public static string ForLog(string value)
+        public static void LogCallback(HttpContext context, string source, SbiResult response, string status)
+        {
+            string sbiStatus = ForLog(response.RawStatus);
+            string reason = SbiMessage(response);
+
+            AppLog.Write("INFO", "SBI ePay " + source + " for order " + ForLog(response.OrderNo) +
+                " from " + RequestThrottle.ClientIp(context) +
+                " (SBI says " + (sbiStatus.Length == 0 ? "no status" : sbiStatus) +
+                (reason.Length == 0 ? "" : ": " + reason) + "): " + Outcome(status));
+        }
+
+        /// <summary>SBI's message in a callback (the Reason field), or "" when there is none.</summary>
+        public static string SbiMessage(SbiResult response)
+        {
+            string reason = ForLog(response.Reason, 120);
+
+            return string.Equals(reason, "NA", StringComparison.OrdinalIgnoreCase) ? "" : reason;
+        }
+
+        private static string Outcome(string status)
+        {
+            if (status == null)
+                return "no such order in the portal; ignored.";
+
+            if (status == PaymentService.Pending)
+                return "payment still PENDING (the status query did not confirm it).";
+
+            return "payment now " + status + ".";
+        }
+
+        /// <summary>
+        /// A value from a callback made safe for one log line: no control
+        /// characters (no line breaks), at most <paramref name="max"/> characters.
+        /// </summary>
+        public static string ForLog(string value, int max = 40)
         {
             string text = Regex.Replace(value ?? "", @"\p{C}", " ").Trim();
 
-            return text.Length > 40 ? text.Substring(0, 40) + "..." : text;
+            return text.Length > max ? text.Substring(0, max) + "..." : text;
         }
 
         private static void Refuse(HttpContext context)
