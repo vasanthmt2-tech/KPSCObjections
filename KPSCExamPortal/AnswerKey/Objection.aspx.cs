@@ -126,7 +126,8 @@ namespace KPSCExamPortal.AnswerKey
         {
             return sh.ExecuteDataTable(
                 @"SELECT o.PaperCode AS SubjectCode, s.SubjectDescription AS SubjectDesc, o.VersionCode,
-                         o.QuestionNo, o.KeyAnswer, o.ObjectionAnswer, o.Remarks, d.FileName, @Fee AS Fee,
+                         o.QuestionNo, o.KeyAnswer, " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS ObjectionAnswer,
+                         o.Remarks, d.FileName, @Fee AS Fee,
                          CAST(CASE WHEN o.PaymentId IS NULL THEN 1 ELSE 0 END AS bit) AS IsDraft,
                          CASE WHEN o.PaymentId IS NULL THEN 'Not paid' ELSE 'Payment being verified' END AS PayStatus
                   FROM dbo.Objections o
@@ -374,7 +375,8 @@ namespace KPSCExamPortal.AnswerKey
 
         /// <summary>
         /// Category 3 (no correct option): only Grace. Category 2 (more than one
-        /// correct option): one or more. Every other category: exactly one.
+        /// correct option): two or more of the options 1 to 4, no Grace. Every
+        /// other category: exactly one.
         /// </summary>
         private static string ValidateAnswers(int categoryCode, List<string> answers)
         {
@@ -394,7 +396,11 @@ namespace KPSCExamPortal.AnswerKey
 
             if (category == MultipleAnswersCategory)
             {
-                // "More than one correct option": the candidate names at least two.
+                // "More than one correct option": the candidate names at least two
+                // of the options. Grace is not an option, so it has no place here.
+                if (answers.Contains(GraceAnswer))
+                    return "Grace cannot be selected for this category.";
+
                 if (answers.Count < 2)
                     return "Please select at least two answers for this category.";
             }
@@ -639,10 +645,15 @@ namespace KPSCExamPortal.AnswerKey
         {
             cblObjectionAnswer.ClearSelection();
 
+            // Category 3 takes only Grace; category 2 takes only the options 1 to 4.
             bool graceOnly = ddlCategory.SelectedValue == NoCorrectOptionCategory;
+            bool optionsOnly = ddlCategory.SelectedValue == MultipleAnswersCategory;
 
             foreach (ListItem item in cblObjectionAnswer.Items)
-                item.Enabled = !graceOnly || item.Value == GraceAnswer;
+            {
+                bool isGrace = item.Value == GraceAnswer;
+                item.Enabled = graceOnly ? isGrace : !(optionsOnly && isGrace);
+            }
         }
 
         // ---------------------------------------------------------------

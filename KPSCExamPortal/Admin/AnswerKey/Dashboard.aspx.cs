@@ -335,7 +335,8 @@ namespace KPSCExamPortal.Admin.AnswerKey
                              ROW_NUMBER() OVER (PARTITION BY PaperCode, QKey ORDER BY COUNT(*) DESC, ObjectionAnswer) AS Rn
                       FROM q GROUP BY PaperCode, QKey, ObjectionAnswer)
                   SELECT TOP 10 g.PaperCode, g.MasterQ, g.VersionCode, g.VersionQ, g.KeyAnswer,
-                         g.Objections, g.Candidates, a.ObjectionAnswer AS TopAnswer, a.N AS TopAnswerCount
+                         g.Objections, g.Candidates, " + Payments.ObjectionRules.AnswerTextSql("a.ObjectionAnswer") + @" AS TopAnswer,
+                         a.N AS TopAnswerCount
                   FROM g
                   LEFT JOIN a ON a.PaperCode = g.PaperCode AND a.QKey = g.QKey AND a.Rn = 1
                   ORDER BY g.Objections DESC, g.PaperCode, g.MasterQ, g.VersionQ",

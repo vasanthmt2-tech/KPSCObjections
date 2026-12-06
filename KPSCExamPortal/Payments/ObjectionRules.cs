@@ -90,6 +90,18 @@ namespace KPSCExamPortal.Payments
             }
         }
 
+        /// <summary>
+        /// SQL that shows a stored answer key objection answer as the candidate
+        /// chose it. dbo.Objections.ObjectionAnswer keeps the codes 1 to 5,
+        /// comma-separated, and 5 is "Grace" on the form, so "5" reads "Grace"
+        /// and "1,5" reads "1,Grace". <paramref name="column"/> is a column name
+        /// from the calling query, never input.
+        /// </summary>
+        public static string AnswerTextSql(string column)
+        {
+            return "REPLACE(" + column + ", '5', 'Grace')";
+        }
+
         /// <summary>The dbo.Exam columns holding the start and end of a kind's window.</summary>
         public static string StartColumn(ObjectionKind kind)
         {

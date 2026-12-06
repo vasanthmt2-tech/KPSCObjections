@@ -1,4 +1,5 @@
 ﻿using KPSCExamPortal.DLL;
+using KPSCExamPortal.Payments;
 using KPSCExamPortal.Security;
 using System;
 using System.Collections.Generic;
@@ -45,10 +46,11 @@ namespace KPSCExamPortal.Admin.AnswerKey
             INNER JOIN dbo.Exam e ON e.ExamCode = c.ExamCode AND e.IsActive = 'Y'
             LEFT JOIN dbo.Subject s ON s.PaperCode = o.PaperCode AND s.ExamCode = c.ExamCode";
 
-        private const string DetailsColumns = @"
+        private static readonly string DetailsColumns = @"
             SELECT ISNULL(e.ExamDescription, c.ExamCode) AS ExamDesc,
                    o.PaperCode AS SubjectCode, s.SubjectDescription AS SubjectDesc, o.RegNo, o.VersionCode, o.QuestionNo,
-                   o.KeyAnswer, o.ObjectionAnswer, o.Remarks, d.FileName AS SupportingDocument,
+                   o.KeyAnswer, " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS ObjectionAnswer,
+                   o.Remarks, d.FileName AS SupportingDocument,
                    ISNULL(p.SBIReferenceNo, p.MerchantOrderNo) AS TransactionID,
                    CONVERT(varchar(10), ISNULL(p.PaymentDate, p.CreatedDate), 103) AS SubmittedDate";
 
@@ -439,7 +441,7 @@ ORDER BY o.VersionCode;",
 
             DataTable dt = sh.ExecuteDataTable(
                 @"SELECT o.Regno, o.PaperCode, o.VersionCode, o.QuestionNo, o.KeyAnswer,
-                         o.ObjectionAnswer,
+                         " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS ObjectionAnswer,
                          ISNULL(cat.CategoryDescription, CAST(o.CategoryCode AS varchar(10))) AS Category,
                          o.Remarks
                   FROM dbo.Objections o" + PaidActiveOnly + @"
@@ -565,7 +567,7 @@ ORDER BY o.VersionCode;",
     ka.QuestionNo AS MasterQuestionNo,
     o.QuestionNo AS CandidateVersionQuestionNo,
     ka.MasterAnswer AS KeyAnswer,
-    o.ObjectionAnswer AS CandidateAnswer,
+    " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS CandidateAnswer,
     o.Remarks
 FROM dbo.Objections o
 INNER JOIN dbo.PaymentTransactions p

@@ -24,8 +24,11 @@
 
                     checkbox.onchange = function () {
 
-                        // Category 2: Multiple options allowed
+                        // Category 2: multiple options allowed, but not Grace
                         if (categoryCode === "2") {
+                            if (this.value === "5") {
+                                this.checked = false;
+                            }
                             return;
                         }
 

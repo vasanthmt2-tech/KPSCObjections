@@ -28,7 +28,8 @@ namespace KPSCExamPortal.AnswerKey
 
             gvObjections.DataSource = sh.ExecuteDataTable(
                 @"SELECT o.PaperCode, s.SubjectDescription AS SubjectCode, o.VersionCode, o.QuestionNo,
-                         o.KeyAnswer, o.ObjectionAnswer, o.Remarks, d.FileName AS SupportingDocument,
+                         o.KeyAnswer, " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS ObjectionAnswer,
+                         o.Remarks, d.FileName AS SupportingDocument,
                          ISNULL(p.SBIReferenceNo, p.MerchantOrderNo) AS TransactionId,
                          CONVERT(varchar(10), ISNULL(p.PaymentDate, p.CreatedDate), 103) AS SubmittedDate,
                          CASE p.PaymentStatus WHEN 'SUCCESS' THEN 'Submitted'
