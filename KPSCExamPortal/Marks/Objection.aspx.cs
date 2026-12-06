@@ -271,8 +271,9 @@ namespace KPSCExamPortal.Marks
         /// <summary>The line printed at the top of every page of a supporting document.</summary>
         private string DocumentHeader(string paperCode, string versionCode)
         {
-            return "Reg No: " + ssen.RegNo +
+            return "Exam: " + ObjectionRules.ExamNameForHeader(ssen.ExamCode) +
                    "  |  Paper: " + paperCode +
+                   "  |  Reg No: " + ssen.RegNo +
                    "  |  Version: " + (versionCode ?? "-") +
                    "  |  Marks Objection";
         }

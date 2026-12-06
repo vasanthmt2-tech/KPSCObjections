@@ -276,7 +276,8 @@ namespace KPSCExamPortal.AnswerKey
                 return;
             }
 
-            string keyAnswer = GetKeyAnswer(paperCode, versionCode, questionNo);
+            KeyQuestion key = GetKeyQuestion(paperCode, versionCode, questionNo);
+            string keyAnswer = key == null ? null : key.Answer;
 
             if (string.IsNullOrEmpty(keyAnswer))
             {
@@ -311,7 +312,7 @@ namespace KPSCExamPortal.AnswerKey
 
                     fileData = PdfHeaderStamper.Stamp(
                         clean.Pdf,
-                        DocumentHeader(paperCode, questionNo, versionCode, keyAnswer, answers));
+                        DocumentHeader(paperCode, key.MasterQuestionNo, questionNo, versionCode, keyAnswer, answers));
                 }
                 catch (Exception ex)
                 {
@@ -429,17 +430,20 @@ namespace KPSCExamPortal.AnswerKey
         /// Answer 5 is shown as "Grace", as it is on the form.
         /// </summary>
         private string DocumentHeader(
-            string paperCode, int questionNo, string versionCode, string keyAnswer, List<string> answers)
+            string paperCode, int masterQuestionNo, int questionNo, string versionCode,
+            string keyAnswer, List<string> answers)
         {
-            string objectionAnswer = string.Join(", ",
+            string candidateAnswer = string.Join(", ",
                 answers.Select(a => a == GraceAnswer ? "Grace" : a));
 
-            return "Reg No: " + ssen.RegNo +
+            return "Exam: " + ObjectionRules.ExamNameForHeader(ssen.ExamCode) +
                    "  |  Paper: " + paperCode +
-                   "  |  Q.No: " + questionNo +
+                   "  |  Reg No: " + ssen.RegNo +
+                   "  |  Master Q.No: " + masterQuestionNo +
+                   "  |  Candidate Q.No: " + questionNo +
                    "  |  Version: " + versionCode +
-                   "  |  Key Answer: " + keyAnswer +
-                   "  |  Objection Answer: " + objectionAnswer;
+                   "  |  Key Ans: " + keyAnswer +
+                   "  |  Candidate Ans: " + candidateAnswer;
         }
 
         /// <summary>A .pdf file whose content starts with the PDF signature.</summary>
@@ -689,26 +693,51 @@ namespace KPSCExamPortal.AnswerKey
                 : Convert.ToString(version).Trim().ToUpperInvariant();
         }
 
-        /// <summary>
-        /// Key answer for a question as numbered in the candidate's version:
-        /// finds the master question whose Set column for that version holds
-        /// the candidate's question number.
-        /// </summary>
-        private string GetKeyAnswer(string paperCode, string versionCode, int questionNo)
+        /// <summary>A master question and its key answer.</summary>
+        private sealed class KeyQuestion
         {
-            object answer = sh.ExecuteScalar(
-                @"SELECT TOP 1 KA.MasterAnswer
+            public int MasterQuestionNo;
+            public string Answer;
+        }
+
+        /// <summary>
+        /// The master question that a question number in the candidate's
+        /// version stands for: the row whose Set column for that version holds
+        /// the number. When a key file gives the number to more than one master
+        /// question the lowest is used, as on the admin pages
+        /// (KeySets.MasterMapSql). Null when the key has no such question.
+        /// </summary>
+        private KeyQuestion GetKeyQuestion(string paperCode, string versionCode, int questionNo)
+        {
+            DataTable dt = sh.ExecuteDataTable(
+                @"SELECT TOP 1 KA.QuestionNo, KA.MasterAnswer
                   FROM dbo.KeyAnswers KA
                   WHERE KA.ExamCode = @ExamCode AND KA.SubjectCode = @PaperCode
-                    AND " + KeySets.QuestionColumnSql("KA", "@VersionCode", false) + @" = @QuestionNo",
+                    AND " + KeySets.QuestionColumnSql("KA", "@VersionCode", false) + @" = @QuestionNo
+                  ORDER BY KA.QuestionNo",
                 new SqlParameter("@ExamCode", SqlDbType.VarChar, 5) { Value = ssen.ExamCode },
                 new SqlParameter("@PaperCode", SqlDbType.VarChar, 5) { Value = paperCode },
                 new SqlParameter("@VersionCode", SqlDbType.VarChar, 1) { Value = versionCode },
                 new SqlParameter("@QuestionNo", SqlDbType.VarChar, 20) { Value = questionNo.ToString() });
 
-            return answer == null || answer == DBNull.Value
-                ? null
-                : Convert.ToString(answer).Trim();
+            if (dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+
+            return new KeyQuestion
+            {
+                MasterQuestionNo = Convert.ToInt32(row["QuestionNo"]),
+                Answer = row["MasterAnswer"] == DBNull.Value ? null : Convert.ToString(row["MasterAnswer"]).Trim()
+            };
+        }
+
+        /// <summary>Key answer for a question as numbered in the candidate's version.</summary>
+        private string GetKeyAnswer(string paperCode, string versionCode, int questionNo)
+        {
+            KeyQuestion key = GetKeyQuestion(paperCode, versionCode, questionNo);
+
+            return key == null ? null : key.Answer;
         }
 
         // ---------------------------------------------------------------

@@ -102,6 +102,25 @@ namespace KPSCExamPortal.Payments
             return "REPLACE(" + column + ", '5', 'Grace')";
         }
 
+        /// <summary>
+        /// The examination as dbo.Exam describes it, for the header stamped on
+        /// supporting documents; its code when it has no description. "|"
+        /// separates the header's items (PdfHeaderStamper wraps at it), so one
+        /// in the name is printed as "/".
+        /// </summary>
+        public static string ExamNameForHeader(string examCode)
+        {
+            object description = new SqlHelper().ExecuteScalar(
+                "SELECT ExamDescription FROM dbo.Exam WHERE ExamCode = @ExamCode",
+                new SqlParameter("@ExamCode", SqlDbType.VarChar, 5) { Value = examCode ?? "" });
+
+            string name = description == null || description == DBNull.Value
+                ? ""
+                : Convert.ToString(description).Trim();
+
+            return (name.Length > 0 ? name : examCode ?? "").Replace('|', '/');
+        }
+
         /// <summary>The dbo.Exam columns holding the start and end of a kind's window.</summary>
         public static string StartColumn(ObjectionKind kind)
         {
