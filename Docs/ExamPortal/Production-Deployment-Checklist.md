@@ -3,12 +3,16 @@
 The Exam Portal (KPSCExamPortal) replaces the old portal as the IIS application
 **`Objections`** at `https://kpsc.karnataka.gov.in/Objections/`.
 
-Publish folder (Release build of commit 49411f3): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-06`.
+Publish folder (Release build of commit cf72725): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-06_2`.
 It has no `connectionStrings.config` or `appSettings.secrets.config` (the project
-publishes the laptop's copies; they were deleted from this folder).
+publishes the laptop's copies; they were deleted from this folder). Its
+`UploadedKeyAnswers` holds the two SAAD (HK) provisional key files the backup's
+`dbo.UploadedKeyAnswerDocuments` points to, so they reach the server with step 5.
 
-Database backup for the server: `C:\Vasanth\2026\KPSC_OBJECTIONS_for-server_2026-12-06.bak`
+Database backup for the server: `C:\Vasanth\2026\KPSC_OBJECTIONS_for-server_2026-12-06_2.bak`
 (6.5 MB, one copy-only backup, verified; taken after `Database/Clean-LaptopCopyBeforeBackup.sql`).
+It holds 3 examinations, 6 papers, 2,340 SAAD (HK) candidates, the SAAD (HK)
+provisional key (100 questions per paper) and the admin user; no objections or payments.
 
 ## Two ways to move the database
 

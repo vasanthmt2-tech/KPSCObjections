@@ -53,7 +53,7 @@ CREATE TABLE #RestoreSettings
 INSERT INTO #RestoreSettings (BackupFile, DatabaseName, AppLogin, AllowReplaceWithData)
 VALUES
 (
-    N'D:\Backup\KPSC_OBJECTIONS_for-server_2026-12-06.bak', -- where you copied the backup
+    N'D:\Backup\KPSC_OBJECTIONS_for-server_2026-12-06_2.bak', -- where you copied the backup
     N'KPSC_OBJECTIONS',                                     -- keep as it is
     N'kpsc_exam_app',                                       -- User ID in the server's connectionStrings.config
     0                                                       -- 1 only to replace objections and payments (see above)
