@@ -3,7 +3,22 @@
 The Exam Portal (KPSCExamPortal) replaces the old portal as the IIS application
 **`Objections`** at `https://kpsc.karnataka.gov.in/Objections/`.
 
-Publish folder (Release build): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-04`
+Publish folder (Release build of commit 49411f3): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-06`.
+It has no `connectionStrings.config` or `appSettings.secrets.config` (the project
+publishes the laptop's copies; they were deleted from this folder).
+
+Database backup for the server: `C:\Vasanth\2026\KPSC_OBJECTIONS_for-server_2026-12-06.bak`
+(6.5 MB, one copy-only backup, verified; taken after `Database/Clean-LaptopCopyBeforeBackup.sql`).
+
+## Two ways to move the database
+
+- **A. Restore the laptop copy** (the plan): it brings the examinations, papers,
+  candidates and admin user, and already has every migration. On the server, in SSMS,
+  run `Database/Restore-LaptopBackupOnServer.sql` with the application pool stopped,
+  in place of steps 3 and 8 below. It refuses to replace a database that holds
+  objections, payments or marks objections, and backs up the one it replaces.
+  The server's SQL Server must be 2014 or newer.
+- **B. Update the server's database in place:** steps 3 and 8 below.
 
 The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 `TestMode.*` switches off, error pages at `/Objections/...`, `Modules.KeyAnswerObjections=true`.
