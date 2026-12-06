@@ -99,7 +99,8 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 ## Check after going live
 
 - [ ] `http://kpsc.karnataka.gov.in/Objections/` redirects to `https://`.
-- [ ] Home page shows Key Answer Objections, Marks Objections and Results.
+- [ ] `https://kpsc.karnataka.gov.in/Objections/` opens the candidate login page; after
+      sign-in the home page shows Key Answer Objections, Marks Objections and Results.
 - [ ] `https://kpsc.karnataka.gov.in/Objections/Objections/Objection.aspx` (the old address)
       opens `https://kpsc.karnataka.gov.in/Objections/AnswerKey/Objection` (or the login page),
       and `.../Objections/Admin/Objections/Dashboard.aspx` opens `.../Objections/Admin/AnswerKey/Dashboard`
