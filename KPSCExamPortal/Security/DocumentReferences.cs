@@ -33,12 +33,12 @@ namespace KPSCExamPortal.Security
         /// <summary>The link URL for one of the signed-in candidate's documents.</summary>
         public static string Url(HttpSessionState session, object paperCode, object questionNo)
         {
-            return "~/Objections/ObjectionDocument.ashx?d=" + Token(session, Convert.ToString(paperCode), Convert.ToInt32(questionNo));
+            return "~/AnswerKey/ObjectionDocument.ashx?d=" + Token(session, Convert.ToString(paperCode), Convert.ToInt32(questionNo));
         }
 
         /// <summary>
         /// Paper codes of marks objection documents carry this prefix in the map,
-        /// so their tokens never resolve in Objections/ObjectionDocument.ashx and
+        /// so their tokens never resolve in AnswerKey/ObjectionDocument.ashx and
         /// key answer objection tokens never resolve in Marks/MarksDocument.ashx.
         /// </summary>
         public const string MarksPrefix = "M:";

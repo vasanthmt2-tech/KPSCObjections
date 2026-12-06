@@ -34,7 +34,9 @@
                 accept=".xlsx" />
             <small class="text-muted">
                 Same layout as the answer key file: <strong>M, Key Answer, Set A to Set L</strong> for P1
-                or <strong>Set M to Set X</strong> for P2. Key Answer: 1 to 4, several accepted answers such as
+                or <strong>Set M to Set X</strong> for P2; for an examination with 4 sets,
+                <strong>Set A to Set D</strong> for P1 or <strong>Set P to Set S</strong> for P2.
+                Key Answer: 1 to 4, several accepted answers such as
                 <strong>2 or 3</strong> (also 2/3, 2,3 or 2 and 3), or <strong>GRACE</strong> (marks for every candidate).
             </small>
         </div>

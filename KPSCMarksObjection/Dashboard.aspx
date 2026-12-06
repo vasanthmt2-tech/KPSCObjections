@@ -40,8 +40,8 @@
         <asp:Panel ID="pnlContent" runat="server">
 
             <p class="text-muted mb-3">
-                <asp:Literal ID="litExamName" runat="server" /> ·
-                <asp:Label ID="lblAsOf" runat="server" /> ·
+                <asp:Literal ID="litExamName" runat="server" /> &middot;
+                <asp:Label ID="lblAsOf" runat="server" /> &middot;
                 Marks objections submitted by candidates.
             </p>
 
@@ -82,7 +82,7 @@
             </div>
 
             <%-- Subject-wise --%>
-            <div class="dash-section">Objections received – subject-wise</div>
+            <div class="dash-section">Objections received &ndash; subject-wise</div>
             <div class="table-responsive">
                 <asp:Repeater ID="rptSubjects" runat="server">
                     <HeaderTemplate>

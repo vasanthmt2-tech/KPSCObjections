@@ -50,6 +50,13 @@ namespace KPSCExamPortal.Results
 
         private string BuildResults()
         {
+            StringBuilder html = new StringBuilder();
+
+            html.Append("<div class=\"table-responsive\"><table class=\"table table-bordered table-striped mb-3\"><tbody>")
+                .Append("<tr><td class=\"w-25\">Name</td><td>").Append(Html(candidate.Name)).Append("</td></tr>")
+                .Append("<tr><td>Registration No.</td><td>").Append(Html(candidate.RegNo)).Append("</td></tr>")
+                .Append("</tbody></table></div>");
+
             // dbo.OmrResult is in the layout of the OMR result file (Q1..Q100 as
             // columns) and has no examination column: the registration number
             // belongs to the candidate's examination.
@@ -61,13 +68,6 @@ namespace KPSCExamPortal.Results
                   ORDER BY r.Paper",
                 ExamParam(),
                 new SqlParameter("@RegNo", SqlDbType.VarChar, 10) { Value = candidate.RegNo });
-
-            StringBuilder html = new StringBuilder();
-
-            html.Append("<div class=\"table-responsive\"><table class=\"table table-bordered table-striped mb-3\"><tbody>")
-                .Append("<tr><td class=\"w-25\">Name</td><td>").Append(Html(candidate.Name)).Append("</td></tr>")
-                .Append("<tr><td>Registration No.</td><td>").Append(Html(candidate.RegNo)).Append("</td></tr>")
-                .Append("</tbody></table></div>");
 
             if (results.Rows.Count == 0)
             {

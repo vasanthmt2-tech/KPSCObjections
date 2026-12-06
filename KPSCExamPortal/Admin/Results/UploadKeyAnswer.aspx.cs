@@ -41,7 +41,7 @@ namespace KPSCExamPortal.Admin.Results
         public void BindExamination()
         {
             DataTable dt = sh.ExecuteDataTable(
-                "SELECT ExamCode, ExamDescription FROM Exam");
+                "SELECT ExamCode, ExamDescription FROM dbo.Exam WHERE IsActive = 'Y' ORDER BY ExamCode");
 
             bindDropDownList(ddlExamCode, dt);
         }
@@ -62,10 +62,39 @@ namespace KPSCExamPortal.Admin.Results
                 0, new ListItem("---SELECT---", "---SELECT---"));
         }
 
+        /// <summary>
+        /// Reloads the examination list, keeping <paramref name="examCode"/>
+        /// selected while it is still active (dbo.Exam.IsActive = 'Y'). False,
+        /// with a message, when it was made inactive after the page was opened:
+        /// it then drops out of the lists and nothing is uploaded for it.
+        /// </summary>
+        private bool ExamStillActive(string examCode)
+        {
+            BindExamination();
+
+            if (ddlExamCode.Items.FindByValue(examCode) != null)
+            {
+                ddlExamCode.SelectedValue = examCode;
+                return true;
+            }
+
+            ddlSubjectCode.Items.Clear();
+            ddlSubjectCode.Items.Insert(
+                0, new ListItem("---SELECT---", "---SELECT---"));
+
+            ShowMessage(
+                "That examination is no longer active, so its key answers are hidden. Please select another examination.",
+                false);
+
+            BindUploadedDocuments();
+            return false;
+        }
+
         // ---------------------------------------------------------
         // BIND UPLOADED DOCUMENT GRID
         // ---------------------------------------------------------
 
+        /// <summary>Documents of the active examinations (dbo.Exam.IsActive = 'Y') only.</summary>
         private void BindUploadedDocuments()
         {
             using (SqlConnection con =
@@ -80,7 +109,7 @@ namespace KPSCExamPortal.Admin.Results
                         d.FileName,
                         d.UploadedOn
                     FROM dbo.OmrUploadedKeyAnswerDocuments d
-                    LEFT JOIN dbo.Exam e ON e.ExamCode = d.ExamCode
+                    INNER JOIN dbo.Exam e ON e.ExamCode = d.ExamCode AND e.IsActive = 'Y'
                     ORDER BY d.UploadedOn DESC";
 
                 using (SqlDataAdapter da =
@@ -133,6 +162,12 @@ namespace KPSCExamPortal.Admin.Results
                 string subjectCode =
                     ddlSubjectCode.SelectedValue.Trim();
 
+                // 2a. The examination must still be active: the page may
+                // have been opened before it was made inactive.
+
+                if (!ExamStillActive(examCode))
+                    return;
+
                 // 3. Validate Excel File
 
                 if (!fuKeyAnswers.HasFile)
@@ -179,6 +214,9 @@ namespace KPSCExamPortal.Admin.Results
                 List<string[]> answerRows =
                     new List<string[]>();
 
+                // The file's set letters in column order: 12 sets, or 4.
+                string setLetters = null;
+
                 using (MemoryStream excelStream =
                     new MemoryStream(excelBytes))
                 using (XLWorkbook workbook =
@@ -187,46 +225,28 @@ namespace KPSCExamPortal.Admin.Results
                     IXLWorksheet worksheet =
                         workbook.Worksheet(1);
 
-                    // Expected 14 columns: master question number, key
-                    // answer and the 12 sets of the paper (P1: Set A to
-                    // Set L, P2: Set M to Set X; see Security\KeySets.cs).
-
-                    string[] expectedHeaders = new string[14];
-                    expectedHeaders[0] = "M";
-                    expectedHeaders[1] = "Key Answer";
-
-                    for (int i = 0; i < KeySets.Count; i++)
-                    {
-                        expectedHeaders[i + 2] =
-                            "Set " + KeySets.Letter(subjectCode, i);
-                    }
+                    // Columns: master question number, key answer and the
+                    // paper's sets, all 12 (P1: Set A to Set L, P2: Set M
+                    // to Set X) or 4 when the examination has only 4 (P1:
+                    // Set A to Set D, P2: Set P to Set S); see
+                    // Security\KeySets.cs.
 
                     // 5. Validate Excel Headers
 
-                    for (int col = 1; col <= 14; col++)
+                    string headerError;
+
+                    setLetters = KeySets.FileSets(
+                        subjectCode,
+                        col => worksheet.Cell(1, col).GetFormattedString(),
+                        out headerError);
+
+                    if (setLetters == null)
                     {
-                        string actualHeader =
-                            NormalizeHeader(
-                                worksheet.Cell(1, col)
-                                    .GetFormattedString());
-
-                        string expectedHeader =
-                            NormalizeHeader(
-                                expectedHeaders[col - 1]);
-
-                        if (actualHeader != expectedHeader)
-                        {
-                            ShowMessage(
-                                "Invalid Excel header in column " +
-                                col + ". Expected: " +
-                                expectedHeaders[col - 1] +
-                                " (paper " + subjectCode + " has sets " +
-                                KeySets.Range(subjectCode) + ")",
-                                false);
-
-                            return;
-                        }
+                        ShowMessage(headerError, false);
+                        return;
                     }
+
+                    int lastColumn = 2 + setLetters.Length;
 
                     // 6. Read Question Rows
 
@@ -242,7 +262,7 @@ namespace KPSCExamPortal.Admin.Results
                     {
                         bool isEmpty = true;
 
-                        for (int col = 1; col <= 14; col++)
+                        for (int col = 1; col <= lastColumn; col++)
                         {
                             if (!worksheet.Cell(row, col).IsEmpty())
                             {
@@ -284,20 +304,18 @@ namespace KPSCExamPortal.Admin.Results
                             return;
                         }
 
-                        string[] values = new string[14];
+                        // M, the key answer, then each set in the place of
+                        // its column Set1..Set12 (by its letter): a 4-set
+                        // file leaves the other sets empty (NULL).
+                        string[] values = new string[2 + KeySets.Count];
 
-                        for (int col = 1; col <= 14; col++)
+                        for (int col = 1; col <= lastColumn; col++)
                         {
-                            values[col - 1] =
+                            string text =
                                 worksheet.Cell(row, col)
                                     .GetFormattedString().Trim();
-                        }
 
-                        // Validate answer lengths
-
-                        for (int col = 2; col <= 14; col++)
-                        {
-                            if (values[col - 1].Length > 20)
+                            if (col > 1 && text.Length > 20)
                             {
                                 ShowMessage(
                                     "Answer exceeds 20 characters at " +
@@ -307,12 +325,20 @@ namespace KPSCExamPortal.Admin.Results
 
                                 return;
                             }
+
+                            int index = col <= 2
+                                ? col - 1
+                                : 2 + KeySets.Position(subjectCode, setLetters[col - 3]);
+
+                            values[index] = text;
                         }
 
                         // The final key: one answer 1 to 4, several allowed
                         // answers such as 3/4 (or 3,4), or GRACE for a
-                        // question every candidate gets the marks for.
-                        string keyAnswer = OmrKey.Normalize(values[1]);
+                        // question every candidate gets the marks for. A 2/3
+                        // that Excel made a date is read back as 2/3.
+                        string keyAnswer = OmrKey.Normalize(
+                            OmrKey.FromExcelCell(worksheet.Cell(row, 2)));
 
                         if (keyAnswer == null)
                         {
@@ -557,13 +583,16 @@ namespace KPSCExamPortal.Admin.Results
 
                 // 9. Upload Successful
 
+                string sets = "sets " + setLetters[0] + " to " +
+                              setLetters[setLetters.Length - 1];
+
                 AdminAudit.Record(Context, AdminAudit.UploadKeyAnswers,
                     "Exam " + examCode + ", subject " + subjectCode + ": " +
-                    answerRows.Count + " key answers from file " + originalFileName);
+                    answerRows.Count + " key answers (" + sets + ") from file " + originalFileName);
 
                 ShowMessage(
                     answerRows.Count +
-                    " key answer records and Excel document " +
+                    " key answer records (" + sets + ") and Excel document " +
                     "uploaded successfully.",
                     true);
 
@@ -648,6 +677,10 @@ namespace KPSCExamPortal.Admin.Results
                 ShowMessage(ErrorReport.Handle(ex,
                     "Key answer document " + e.CommandName + " " + documentId,
                     "The operation could not be completed. Please try again."), false);
+
+                // A document gone, or of an examination no longer active, drops out of the list.
+                if (ex is UserFacingException)
+                    BindUploadedDocuments();
             }
         }
 
@@ -663,10 +696,13 @@ namespace KPSCExamPortal.Admin.Results
             using (SqlConnection con =
                 new SqlConnection(connectionString))
             {
+                // Only a document of an active examination: the list may have
+                // been shown before its examination was made inactive.
                 string query = @"
-                    SELECT FileName, FilePath
-                    FROM dbo.OmrUploadedKeyAnswerDocuments
-                    WHERE DocumentId = @DocumentId";
+                    SELECT d.FileName, d.FilePath
+                    FROM dbo.OmrUploadedKeyAnswerDocuments d
+                    INNER JOIN dbo.Exam e ON e.ExamCode = d.ExamCode AND e.IsActive = 'Y'
+                    WHERE d.DocumentId = @DocumentId";
 
                 using (SqlCommand cmd =
                     new SqlCommand(query, con))
@@ -682,7 +718,8 @@ namespace KPSCExamPortal.Admin.Results
                         if (!dr.Read())
                         {
                             ShowMessage(
-                                "Document not found.", false);
+                                "Document not found, or its examination is no longer active.", false);
+                            BindUploadedDocuments();
                             return;
                         }
 
@@ -766,12 +803,13 @@ namespace KPSCExamPortal.Admin.Results
                 {
                     try
                     {
-                        // 1. Get document details
+                        // 1. Get document details (only of an active examination)
 
                         string selectQuery = @"
-                    SELECT ExamCode, SubjectCode, FilePath
-                    FROM dbo.OmrUploadedKeyAnswerDocuments
-                    WHERE DocumentId = @DocumentId";
+                    SELECT d.ExamCode, d.SubjectCode, d.FilePath
+                    FROM dbo.OmrUploadedKeyAnswerDocuments d
+                    INNER JOIN dbo.Exam e ON e.ExamCode = d.ExamCode AND e.IsActive = 'Y'
+                    WHERE d.DocumentId = @DocumentId";
 
                         using (SqlCommand cmd =
                             new SqlCommand(selectQuery, con, transaction))
@@ -785,7 +823,7 @@ namespace KPSCExamPortal.Admin.Results
                                 if (!dr.Read())
                                 {
                                     throw new UserFacingException(
-                                        "Uploaded document not found.");
+                                        "Uploaded document not found, or its examination is no longer active.");
                                 }
 
                                 examCode = Convert.ToString(dr["ExamCode"]);
@@ -881,18 +919,6 @@ namespace KPSCExamPortal.Admin.Results
 
 
         // ---------------------------------------------------------
-        // EXCEL HEADER NORMALIZATION
-        // ---------------------------------------------------------
-
-        private string NormalizeHeader(string value)
-        {
-            return (value ?? "")
-                .Trim()
-                .Replace(" ", "")
-                .ToUpperInvariant();
-        }
-
-        // ---------------------------------------------------------
         // DATABASE NULL HANDLING
         // ---------------------------------------------------------
 
@@ -944,6 +970,9 @@ namespace KPSCExamPortal.Admin.Results
 
                 return;
             }
+
+            if (!ExamStillActive(ddlExamCode.SelectedValue.Trim()))
+                return;
 
             DataTable dt = sh.ExecuteDataTable(
                 @"SELECT PaperCode, SubjectDescription

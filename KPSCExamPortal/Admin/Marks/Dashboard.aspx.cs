@@ -35,13 +35,17 @@ namespace KPSCExamPortal.Admin.Marks
             }
         }
 
+        // The examination list is read again first, so an examination made
+        // inactive since the page was opened is not shown any more.
         protected void ddlExam_SelectedIndexChanged(object sender, EventArgs e)
         {
+            BindExams(ExamCode);
             BindDashboard();
         }
 
         protected void btnRefresh_Click(object sender, EventArgs e)
         {
+            BindExams(ExamCode);
             BindDashboard();
         }
 
@@ -56,23 +60,28 @@ namespace KPSCExamPortal.Admin.Marks
         }
 
         /// <summary>
-        /// All examinations; the one whose objection window is open now is
-        /// selected, otherwise the first active one.
+        /// The active examinations (IsActive = 'Y'; an inactive one is in no
+        /// examination list), so the dashboard shows only their data. The
+        /// one whose objection window is open now is selected, otherwise the
+        /// first; <paramref name="keep"/> stays selected while it is active.
         /// </summary>
-        private void BindExams()
+        private void BindExams(string keep = null)
         {
             DataTable exams = sh.ExecuteDataTable(
                 @"SELECT ExamCode, ISNULL(ExamDescription, ExamCode) AS ExamDescription
                   FROM dbo.Exam
+                  WHERE IsActive = 'Y'
                   ORDER BY CASE WHEN (MarksObjectionStart IS NULL OR MarksObjectionStart <= GETDATE())
                                  AND (MarksObjectionEnd IS NULL OR MarksObjectionEnd >= GETDATE()) THEN 0 ELSE 1 END,
-                           CASE WHEN IsActive = 'Y' THEN 0 ELSE 1 END,
                            ExamCode");
 
             ddlExam.DataSource = exams;
             ddlExam.DataTextField = "ExamDescription";
             ddlExam.DataValueField = "ExamCode";
             ddlExam.DataBind();
+
+            if (keep != null && ddlExam.Items.FindByValue(keep) != null)
+                ddlExam.SelectedValue = keep;
 
             // Choosing an examination only makes sense when there is a choice.
             pnlExam.Visible = exams.Rows.Count > 1;

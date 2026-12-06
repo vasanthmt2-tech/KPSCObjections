@@ -144,7 +144,7 @@ CREATE TABLE [dbo].[KeyAnswers](
 	[ExamCode] [varchar](5) NOT NULL,
 	[SubjectCode] [varchar](5) NOT NULL,
 	[QuestionNo] [int] NOT NULL,
-	[MasterAnswer] [int] NULL,
+	[MasterAnswer] [varchar](20) NULL,
 	[Set1] [varchar](20) NULL,
 	[Set2] [varchar](20) NULL,
 	[Set3] [varchar](20) NULL,

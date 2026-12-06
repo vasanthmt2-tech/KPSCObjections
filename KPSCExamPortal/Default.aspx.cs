@@ -16,7 +16,7 @@ namespace KPSCExamPortal
             // The answer key objection module can be switched off (see PortalModules).
             cardKey.Visible = PortalModules.KeyAnswerObjections;
 
-            lnkKey.HRef = signedIn ? "~/Objections/Objection.aspx" : "~/Login.aspx";
+            lnkKey.HRef = signedIn ? "~/AnswerKey/Objection.aspx" : "~/Login.aspx";
             lnkKey.InnerText = signedIn ? "File objections" : "Sign in";
 
             lnkMarks.HRef = signedIn ? "~/Marks/Objection.aspx" : "~/Login.aspx";

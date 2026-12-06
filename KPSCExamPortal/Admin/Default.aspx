@@ -12,7 +12,7 @@
                 <h3>Candidates and Window</h3>
                 <ul>
                     <li><a href="~/Admin/UploadCandidates.aspx" runat="server">Upload Candidates and Version Codes</a></li>
-                    <li><a href="~/Admin/Objections/ObjectionWindow.aspx" runat="server">Objection Windows (key answers and marks)</a></li>
+                    <li><a href="~/Admin/AnswerKey/ObjectionWindow.aspx" runat="server">Objection Windows (key answers and marks)</a></li>
                     <li><a href="~/Admin/AuditTrail.aspx" runat="server">Audit Trail</a></li>
                     <li><a href="~/Admin/SbiConnectionCheck.aspx" runat="server">SBI ePay Connection Check</a></li>
                 </ul>
@@ -24,10 +24,9 @@
                 <i class="bi bi-ui-checks home-icon" aria-hidden="true"></i>
                 <h3>Answer Key Objections</h3>
                 <ul>
-                    <li><a href="~/Admin/Objections/Dashboard.aspx" runat="server">Dashboard</a></li>
-                    <li><a href="~/Admin/Objections/UploadKeyAnswer.aspx" runat="server">Upload Key Answers</a></li>
-                    <li><a href="~/Admin/Objections/AdminObjection.aspx" runat="server">Objections</a></li>
-                    <li><a href="~/Admin/Objections/CandidateObjections.aspx" runat="server">Candidate Objections</a></li>
+                    <li><a href="~/Admin/AnswerKey/Dashboard.aspx" runat="server">Dashboard</a></li>
+                    <li><a href="~/Admin/AnswerKey/UploadKeyAnswer.aspx" runat="server">Upload Key Answers</a></li>
+                    <li><a href="~/Admin/AnswerKey/AdminObjection.aspx" runat="server">Objections</a></li>
                 </ul>
             </div>
             <% } %>
@@ -38,7 +37,6 @@
                 <ul>
                     <li><a href="~/Admin/Marks/Dashboard.aspx" runat="server">Dashboard</a></li>
                     <li><a href="~/Admin/Marks/AdminObjection.aspx" runat="server">Objections</a></li>
-                    <li><a href="~/Admin/Marks/CandidateObjections.aspx" runat="server">Candidate Objections</a></li>
                 </ul>
             </div>
 

@@ -1,6 +1,6 @@
 ﻿<%@ Page Title="Marks Objection - KPSC Examination Portal" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Objection.aspx.cs" Inherits="KPSCExamPortal.Marks.Objection" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <link href="<%: ResolveUrl("~/css/Objection.css?v=5") %>" rel="stylesheet" />
+    <link href="<%: ResolveUrl("~/css/Objection.css?v=6") %>" rel="stylesheet" />
 
     <script type="text/javascript">
         // Remarks counter for the remarks box in each paper card.
@@ -30,6 +30,11 @@
         </div>
 
         <div class="candidate-body">
+            <%-- Scrolling last date to submit, while the window is open (pauses under the mouse) --%>
+            <asp:Panel ID="pnlLastDate" runat="server" Visible="false" CssClass="last-date-marquee">
+                <asp:Label ID="lblLastDate" runat="server" CssClass="last-date-text" />
+            </asp:Panel>
+
             <p class="paper-intro">
                 You can file one objection for each paper. Once submitted, an objection cannot be changed or deleted.
             </p>
@@ -117,8 +122,8 @@
                                 </div>
                             </asp:PlaceHolder>
 
-                            <%-- Not filed, window closed --%>
-                            <asp:PlaceHolder ID="phClosed" runat="server" Visible='<%# !IsFiled(Container.DataItem) && !WindowOpen %>'>
+                            <%-- Not filed, window over (before it opens, the badge says Not started) --%>
+                            <asp:PlaceHolder ID="phClosed" runat="server" Visible='<%# !IsFiled(Container.DataItem) && !WindowOpen && !NotStarted %>'>
                                 <p class="paper-none">No objection was filed for this paper.</p>
                             </asp:PlaceHolder>
 

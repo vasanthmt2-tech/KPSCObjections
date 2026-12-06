@@ -8,8 +8,9 @@ namespace KPSCExamPortal
     /// Switches for whole portal modules, set in Web.config appSettings.
     ///   Modules.KeyAnswerObjections = false : the answer key objection module is
     ///   hidden. Its menu items, home page card and admin links are not shown,
-    ///   and every page under ~/Objections/ and ~/Admin/Objections/ answers 404
-    ///   (except the Objection Window page, which also sets the marks window).
+    ///   and every page under ~/AnswerKey/ and ~/Admin/AnswerKey/ answers 404
+    ///   (except the Objection Window page, which also sets the marks objection
+    ///   window), at its old address too (see MovedPages).
     /// A missing setting means the module is on. Set it back to true to bring
     /// the module back; nothing is deleted while it is off.
     /// </summary>
@@ -29,12 +30,13 @@ namespace KPSCExamPortal
             if (KeyAnswerObjections)
                 return;
 
-            string path = context.Request.AppRelativeCurrentExecutionFilePath ?? "";
+            // An old address is checked as the page it leads to.
+            string path = MovedPages.NewPath(context.Request.AppRelativeCurrentExecutionFilePath ?? "");
 
             bool keyAnswerPage =
-                path.StartsWith("~/Objections/", StringComparison.OrdinalIgnoreCase) ||
-                (path.StartsWith("~/Admin/Objections/", StringComparison.OrdinalIgnoreCase) &&
-                 !path.StartsWith("~/Admin/Objections/ObjectionWindow", StringComparison.OrdinalIgnoreCase));
+                path.StartsWith("~/AnswerKey/", StringComparison.OrdinalIgnoreCase) ||
+                (path.StartsWith("~/Admin/AnswerKey/", StringComparison.OrdinalIgnoreCase) &&
+                 !path.StartsWith("~/Admin/AnswerKey/ObjectionWindow", StringComparison.OrdinalIgnoreCase));
 
             if (keyAnswerPage)
                 throw new HttpException(404, "Not found");

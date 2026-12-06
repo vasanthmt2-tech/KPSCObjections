@@ -21,7 +21,7 @@ namespace KPSCExamPortal
 
             // The section's name under the heading.
             string path = Request.AppRelativeCurrentExecutionFilePath ?? "";
-            litPortal.Text = path.StartsWith("~/Objections/", StringComparison.OrdinalIgnoreCase) ? "Answer Key Objection Portal"
+            litPortal.Text = path.StartsWith("~/AnswerKey/", StringComparison.OrdinalIgnoreCase) ? "Answer Key Objection Portal"
                            : path.StartsWith("~/Marks/", StringComparison.OrdinalIgnoreCase) ? "Examination Portal"
                            : path.StartsWith("~/Results/", StringComparison.OrdinalIgnoreCase) ? "Examination Portal"
                            : "Examination Portal";

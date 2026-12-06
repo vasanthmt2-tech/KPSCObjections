@@ -12,8 +12,10 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 
 - [ ] SBI ePay: production merchant ID `1002198` is active, and SBI has the return URL
       `https://kpsc.karnataka.gov.in/Objections/Objections/PaymentResponse.aspx` registered
-      (the portal is the IIS application `Objections` and the page is in its `Objections` folder;
-      SBI's server push, if used, goes to `.../Objections/Objections/PaymentPush.ashx`).
+      (the portal is the IIS application `Objections`; SBI's server push, if used, goes to
+      `.../Objections/Objections/PaymentPush.ashx`). These addresses stay as SBI has them:
+      the payment pages are now in the `AnswerKey` folder, and the portal serves SBI's posts
+      to the old `Objections/` addresses with them.
 - [ ] Confirm the SBI production addresses in Web.config with SBI's documents
       (`SBIPaymentUrl` must end in `AggregatorHostedListener`; the misspelling `Listner`
       gives "HTTP method POST is not supported by this URL").
@@ -34,15 +36,25 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 3. [ ] **Database migrations:** check which of `Database/migrations/001`–`012` are
        already applied in production, and run the missing ones in order
        (011 adds the marks objection window and is safe to run again).
-       **Not 013 and 014 yet:** the build running now still reads the mobile
-       numbers 013 drops and the table name 014 changes. They run in step 8,
-       while the application pool is stopped.
+       Also run `015_KeyAnswerText.sql`: the provisional key can then hold GRACE and
+       several answers (1/2). It is safe while the old build runs.
+       And `018_RemoveResultWindow.sql`: it changes nothing here (it only removes a
+       result window that production never had), so it is safe at any time. There is
+       no 016: that script was withdrawn before release.
+       **Not 013, 014 and 017 yet:** the build running now still reads the mobile
+       numbers 013 drops and the table name 014 changes, and 017 needs the table
+       014 renames. They run in step 8, while the application pool is stopped.
 4. [ ] Stop the site's application pool (or put `app_offline.htm` in the folder).
 5. [ ] Copy the publish folder's contents into the `Objections` application folder.
        **Do not use the publish folder's `connectionStrings.config` and
        `appSettings.secrets.config`:** they hold this laptop's values
        (`LAPTOP-GMN21FCD`, `sa`). Create the production ones from the `.example`
        files, or keep the server's existing ones if they have the same keys.
+       Then delete the `Objections` and `Admin\Objections` folders inside the application
+       folder: they hold only the old answer key objection pages, which are now in
+       `AnswerKey` and `Admin\AnswerKey` (`/Objections/AnswerKey/Objection`,
+       `/Objections/Admin/AnswerKey/Dashboard`). Old addresses and bookmarks
+       (`/Objections/Objections/...`, `/Objections/Admin/Objections/...`) are redirected there.
 6. [ ] Copy back `UploadedKeyAnswers\` from step 2.
 7. [ ] Give the application pool identity **write** access to `App_Data\logs` and
        `UploadedKeyAnswers`.
@@ -55,6 +67,12 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
          both payment procedures at `dbo.Candidates`. Its first result lists registration
          numbers in both lists whose examination, name, date of birth or version codes
          differ (the `dbo.Candidates` row is kept): check them.
+       - `Database/migrations/017_CandidateExamCode.sql`: makes the candidates'
+         `ExamCode` `varchar(5) NOT NULL`, like `dbo.Exam`, and links it to `dbo.Exam`
+         (`FK_Candidates_Exam`), so examination codes longer than one character can be
+         uploaded. If any candidate has no examination code, or one not in `dbo.Exam`,
+         it lists them and changes nothing: set their `ExamCode` (or delete them) and
+         run it again.
 
        The new build fails until 014 has run, and the old build fails after it. If the
        marks objection or OMR result portal still runs separately on this database, give
@@ -67,10 +85,15 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
 
 - [ ] `http://kpsc.karnataka.gov.in/Objections/` redirects to `https://`.
 - [ ] Home page shows Key Answer Objections, Marks Objections and Results.
+- [ ] `https://kpsc.karnataka.gov.in/Objections/Objections/Objection.aspx` (the old address)
+      opens `https://kpsc.karnataka.gov.in/Objections/AnswerKey/Objection` (or the login page),
+      and `.../Objections/Admin/Objections/Dashboard.aspx` opens `.../Objections/Admin/AnswerKey/Dashboard`
+      (or the admin login page).
 - [ ] A missing page shows the portal's Not Found page.
 - [ ] Candidate login with registration number and date of birth works; a wrong date of birth
       is refused, and 5 wrong ones in a row lock that registration number for 30 minutes.
-- [ ] Admin login works; Objection Window page shows both windows with the right dates.
+- [ ] Admin login works; Objection Window page shows the answer key objection and marks
+      objection windows with the right dates.
 - [ ] Admin home > **SBI ePay Connection Check** > Run check: the summary is green
       ("The server can reach SBI ePay"). If not, the rows marked Problem say whether
       the data centre (DNS, port 443, firewall/proxy) or Windows TLS settings block SBI.

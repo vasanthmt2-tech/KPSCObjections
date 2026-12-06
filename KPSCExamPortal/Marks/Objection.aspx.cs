@@ -51,15 +51,22 @@ namespace KPSCExamPortal.Marks
         /// <summary>Whether the objection window is open; the cards show a form only then.</summary>
         protected bool WindowOpen { get; private set; }
 
+        /// <summary>The window has not opened yet: the cards say Not started.</summary>
+        protected bool NotStarted { get; private set; }
+
         /// <summary>Shows one card per paper: the objection filed, or the form while the window is open.</summary>
         private void RefreshState()
         {
             ObjectionWindow window = ObjectionRules.GetWindow(ssen.ExamCode, ObjectionKind.Marks);
 
             WindowOpen = window.IsOpen;
+            NotStarted = window.NotStarted;
 
             lblNotice.Visible = !window.IsOpen;
             lblNotice.Text = window.IsOpen ? "" : HttpUtility.HtmlEncode(window.ClosedMessage);
+
+            pnlLastDate.Visible = window.IsOpen && window.End.HasValue;
+            lblLastDate.Text = HttpUtility.HtmlEncode(window.LastDateMessage);
 
             DataTable papers = LoadPapers();
 
@@ -103,7 +110,10 @@ namespace KPSCExamPortal.Marks
 
         protected string StatusText(object dataItem)
         {
-            return IsFiled(dataItem) ? "&#10004; Submitted" : "Not filed";
+            if (IsFiled(dataItem))
+                return "&#10004; Submitted";
+
+            return NotStarted ? "Not started" : "Not filed";
         }
 
         protected string StatusCss(object dataItem)

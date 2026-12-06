@@ -259,6 +259,20 @@ body {
         background: #10428f;
     }
 
+/* Phones: in the two-column menu a long name (FILE ANSWER KEY OBJECTION)
+   wraps onto two lines instead of making the page wider than the screen. */
+@media (max-width: 600px) {
+    .navigation .nav-links {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .navigation .nav-links a {
+        white-space: normal;
+        text-align: center;
+        padding: 8px 6px;
+    }
+}
+
 /* Table headers: the portal purple (as the panel heading) instead of Bootstrap's black table-dark */
 .table-dark {
     --bs-table-color: #fff;

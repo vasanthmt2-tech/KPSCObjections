@@ -2,11 +2,14 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using ClosedXML.Excel;
 
 namespace KPSCExamPortal.Results
 {
     /// <summary>
-    /// The final key and how each question is marked.
+    /// The final key and how each question is marked. The key answer rules
+    /// (Normalize, FromExcelCell) are also those of the provisional key for
+    /// answer key objections.
     ///
     /// A key answer is one option 1 to 4, several accepted options such as
     /// "3/4", or "GRACE" (every candidate gets the marks). A candidate's
@@ -51,6 +54,29 @@ namespace KPSCExamPortal.Results
 
             // Each option once, in order: "4/3/4" becomes "3/4".
             return string.Join("/", value.Split('/').Distinct().OrderBy(v => v, StringComparer.Ordinal));
+        }
+
+        /// <summary>
+        /// The Key Answer cell of an uploaded key file, as the admin typed it.
+        /// Excel turns a typed 1/2 into a date (1 February, or 2 January on a
+        /// PC with month-first dates) and 1/2/3 into 1 February 2003: the day
+        /// and month, and the year's last digit for 2001 to 2004, are the
+        /// answers, so such a date gives back "1/2" or "1/2/3" whatever the
+        /// PC's date order. Any other cell gives its text as shown in Excel.
+        /// </summary>
+        public static string FromExcelCell(IXLCell cell)
+        {
+            if (cell.DataType != XLDataType.DateTime)
+                return cell.GetFormattedString().Trim();
+
+            DateTime date = cell.GetDateTime();
+
+            string answers = date.Day + "/" + date.Month;
+
+            if (date.Year >= 2001 && date.Year <= 2004)
+                answers += "/" + (date.Year - 2000);
+
+            return answers;
         }
 
         /// <summary>

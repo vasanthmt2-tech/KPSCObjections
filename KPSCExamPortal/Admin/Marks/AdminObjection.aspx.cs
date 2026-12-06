@@ -6,6 +6,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.IO;
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.UI.WebControls;
 
@@ -13,9 +14,12 @@ namespace KPSCExamPortal.Admin.Marks
 {
     /// <summary>
     /// Admin view of the marks objections (dbo.MarksObjection): every
-    /// objection, 50 to a page with a full Excel download, and a count per
-    /// examination and subject with that subject's Excel and documents ZIP.
-    /// There is no payment, so every row is a submitted objection.
+    /// objection, 50 to a page with a full Excel download, a count per
+    /// examination and subject with that subject's Excel and documents ZIP,
+    /// and candidate-wise (everyone's, or one registration number's).
+    /// There is no payment, so every row is a submitted objection. Only the
+    /// objections of active examinations (IsActive = 'Y') are shown: every
+    /// list, count and download on this page joins dbo.Exam that way.
     /// </summary>
     public partial class AdminObjection : KPSCExamPortal.Security.AdminPage
     {
@@ -29,7 +33,7 @@ namespace KPSCExamPortal.Admin.Marks
         // examination: paper codes (P1, P2) repeat in every examination.
         private const string DetailsFrom = @"
             FROM dbo.MarksObjection m
-            LEFT JOIN dbo.Exam e ON e.ExamCode = m.ExamCode
+            INNER JOIN dbo.Exam e ON e.ExamCode = m.ExamCode AND e.IsActive = 'Y'
             LEFT JOIN dbo.Subject s ON s.PaperCode = m.PaperCode AND s.ExamCode = m.ExamCode";
 
         private const string DetailsColumns = @"
@@ -87,7 +91,7 @@ namespace KPSCExamPortal.Admin.Marks
         {
             gvObjections.PageIndex = e.NewPageIndex;
             LoadObjectionDetails();
-            SetActiveButton("Details");
+            ShowView(lnkObjectionDetails);
         }
 
         /// <summary>Every submitted objection, all examinations, as one Excel file.</summary>
@@ -115,7 +119,7 @@ namespace KPSCExamPortal.Admin.Marks
                        COUNT(*) AS NoOfObjections,
                        SUM(CASE WHEN m.Document IS NULL THEN 0 ELSE 1 END) AS NoOfDocuments
                 FROM dbo.MarksObjection m
-                LEFT JOIN dbo.Exam e ON e.ExamCode = m.ExamCode
+                INNER JOIN dbo.Exam e ON e.ExamCode = m.ExamCode AND e.IsActive = 'Y'
                 LEFT JOIN dbo.Subject s ON s.PaperCode = m.PaperCode AND s.ExamCode = m.ExamCode
                 GROUP BY m.ExamCode, e.ExamDescription, m.PaperCode, s.SubjectDescription
                 ORDER BY m.ExamCode, m.PaperCode");
@@ -168,10 +172,11 @@ namespace KPSCExamPortal.Admin.Marks
                 using (ZipArchive zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
                 {
                     using (SqlDataReader dr = sh.ExecuteDataReader(
-                        @"SELECT RegNo, FileName, Document
-                          FROM dbo.MarksObjection
-                          WHERE ExamCode = @ExamCode AND PaperCode = @PaperCode AND Document IS NOT NULL
-                          ORDER BY RegNo",
+                        @"SELECT m.RegNo, m.FileName, m.Document
+                          FROM dbo.MarksObjection m
+                          INNER JOIN dbo.Exam e ON e.ExamCode = m.ExamCode AND e.IsActive = 'Y'
+                          WHERE m.ExamCode = @ExamCode AND m.PaperCode = @PaperCode AND m.Document IS NOT NULL
+                          ORDER BY m.RegNo",
                         new SqlParameter("@ExamCode", SqlDbType.VarChar, 5) { Value = examCode },
                         new SqlParameter("@PaperCode", SqlDbType.VarChar, 2) { Value = subjectCode }))
                     {
@@ -243,6 +248,120 @@ namespace KPSCExamPortal.Admin.Marks
         }
 
         // ---------------------------------------------------------------
+        // Candidate Wise Objections
+        // ---------------------------------------------------------------
+
+        private static readonly Regex RegNoPattern = new Regex(@"^[A-Za-z0-9]{1,10}$");
+
+        /// <summary>
+        /// The registration number currently searched ("" = all). Kept in
+        /// ViewState (signed and encrypted), so paging stays on the same search
+        /// even if the box is edited without pressing Search.
+        /// </summary>
+        private string SearchedRegNo
+        {
+            get { return ViewState["SearchedRegNo"] as string ?? ""; }
+            set { ViewState["SearchedRegNo"] = value; }
+        }
+
+        protected void btnSearch_Click(object sender, EventArgs e)
+        {
+            string regNo = txtRegNo.Text.Trim();
+
+            if (regNo.Length == 0)
+            {
+                ShowAllCandidates();
+                return;
+            }
+
+            if (!RegNoPattern.IsMatch(regNo))
+            {
+                ShowCandidateCount("Please enter a valid registration number (letters and digits only, up to 10).", false);
+                txtRegNo.Focus();
+                return;
+            }
+
+            SearchedRegNo = regNo;
+            gvCandidateObjections.PageIndex = 0;
+            BindCandidateObjections();
+
+            // Looking up one candidate's objections is recorded; the full list is not.
+            AdminAudit.Record(Context, AdminAudit.ViewCandidateObjections, "Marks objections: Reg No " + regNo);
+        }
+
+        protected void btnShowAll_Click(object sender, EventArgs e)
+        {
+            ShowAllCandidates();
+        }
+
+        protected void gvCandidateObjections_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            gvCandidateObjections.PageIndex = e.NewPageIndex;
+            BindCandidateObjections();
+        }
+
+        private void ShowAllCandidates()
+        {
+            txtRegNo.Text = "";
+            SearchedRegNo = "";
+            gvCandidateObjections.PageIndex = 0;
+            BindCandidateObjections();
+        }
+
+        private void BindCandidateObjections()
+        {
+            string regNo = SearchedRegNo;
+
+            DataTable dt = sh.ExecuteDataTable(
+                @"SELECT m.Regno, ISNULL(e.ExamDescription, m.ExamCode) AS ExamDesc,
+                         ISNULL(s.SubjectDescription, m.PaperCode) AS SubjectDesc,
+                         m.VersionCode, m.Remarks, m.FileName, m.SubmittedDate
+                  FROM dbo.MarksObjection m
+                  INNER JOIN dbo.Exam e ON e.ExamCode = m.ExamCode AND e.IsActive = 'Y'
+                  LEFT JOIN dbo.Subject s ON s.PaperCode = m.PaperCode AND s.ExamCode = m.ExamCode
+                  WHERE @RegNo = '' OR m.Regno = @RegNo
+                  ORDER BY m.Regno, m.ExamCode, m.PaperCode",
+                new SqlParameter("@RegNo", SqlDbType.VarChar, 10) { Value = regNo });
+
+            gvCandidateObjections.DataSource = dt;
+            gvCandidateObjections.DataBind();
+
+            int objections = dt.Rows.Count;
+
+            if (regNo.Length > 0)
+            {
+                ShowCandidateCount(objections == 0
+                    ? "No submitted objections found for registration number " + regNo + "."
+                    : "Registration number " + regNo + " has submitted " + Plural(objections, "objection") + ".",
+                    objections > 0);
+                return;
+            }
+
+            int candidates = 0;
+
+            if (objections > 0)
+            {
+                candidates = Convert.ToInt32(sh.ExecuteScalar(
+                    "SELECT COUNT(DISTINCT m.Regno) FROM dbo.MarksObjection m " +
+                    "INNER JOIN dbo.Exam e ON e.ExamCode = m.ExamCode AND e.IsActive = 'Y'"));
+            }
+
+            ShowCandidateCount(Plural(objections, "objection") + " submitted by " +
+                               Plural(candidates, "candidate") + ".", true);
+        }
+
+        private static string Plural(int count, string noun)
+        {
+            return count + " " + noun + (count == 1 ? "" : "s");
+        }
+
+        private void ShowCandidateCount(string message, bool ok)
+        {
+            lblCandidateCount.Text = HttpUtility.HtmlEncode(message);
+            lblCandidateCount.CssClass = ok ? "fw-bold" : "fw-bold text-danger";
+        }
+
+        // ---------------------------------------------------------------
         // Helpers
         // ---------------------------------------------------------------
 
@@ -290,36 +409,31 @@ namespace KPSCExamPortal.Admin.Marks
 
         protected void lnkObjectionSummary_Click(object sender, EventArgs e)
         {
-            divObjectionDetails.Visible = false;
-            divObjectionSummary.Visible = true;
-
+            ShowView(lnkObjectionSummary);
             BindObjectionSummary();
-
-            SetActiveButton("Summary");
         }
 
         protected void lnkObjectionDetails_Click(object sender, EventArgs e)
         {
-            divObjectionDetails.Visible = true;
-            divObjectionSummary.Visible = false;
-
+            ShowView(lnkObjectionDetails);
             LoadObjectionDetails();
-
-            SetActiveButton("Details");
         }
 
-        private void SetActiveButton(string selected)
+        protected void lnkCandidateObjections_Click(object sender, EventArgs e)
         {
-            if (selected == "Details")
-            {
-                lnkObjectionDetails.CssClass = "btn btn-primary me-2";
-                lnkObjectionSummary.CssClass = "btn btn-outline-primary";
-            }
-            else
-            {
-                lnkObjectionDetails.CssClass = "btn btn-outline-primary me-2";
-                lnkObjectionSummary.CssClass = "btn btn-primary";
-            }
+            ShowView(lnkCandidateObjections);
+            ShowAllCandidates();
+        }
+
+        /// <summary>Shows the list of the clicked button and marks that button as the active one.</summary>
+        private void ShowView(LinkButton selected)
+        {
+            divObjectionDetails.Visible = selected == lnkObjectionDetails;
+            divObjectionSummary.Visible = selected == lnkObjectionSummary;
+            divCandidateObjections.Visible = selected == lnkCandidateObjections;
+
+            foreach (LinkButton button in new[] { lnkObjectionDetails, lnkObjectionSummary, lnkCandidateObjections })
+                button.CssClass = (button == selected ? "btn btn-primary" : "btn btn-outline-primary") + " me-2";
         }
     }
 }

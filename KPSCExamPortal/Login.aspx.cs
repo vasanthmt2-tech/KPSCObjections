@@ -278,7 +278,7 @@ namespace KPSCExamPortal
         public void BindExamination()
         {
             DataTable dt = sh.ExecuteDataTable(
-                "SELECT ExamCode, ExamDescription FROM dbo.Exam WHERE IsActive = 'Y'");
+                "SELECT ExamCode, ExamDescription FROM dbo.Exam WHERE IsActive = 'Y' ORDER BY ExamCode");
 
             ddlExamination.Items.Clear();
             ddlExamination.DataSource = dt;

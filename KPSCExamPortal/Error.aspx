@@ -42,7 +42,7 @@
         </p>
         <p>
             Please go back and try again. If you were making a payment, do not
-            pay again: log in and open File Objection to check its status.
+            pay again: log in and open File Answer Key Objection to check its status.
         </p>
         <% if (!string.IsNullOrEmpty(Reference)) { %>
         <p class="ref">If you contact KPSC about this, quote reference <strong><%: Reference %></strong>.</p>

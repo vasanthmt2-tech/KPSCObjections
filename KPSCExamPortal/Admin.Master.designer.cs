@@ -73,10 +73,5 @@ namespace KPSCExamPortal
         /// lnkKeyObjections control.
         /// </summary>
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKeyObjections;
-
-        /// <summary>
-        /// lnkKeyCandidates control.
-        /// </summary>
-        protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKeyCandidates;
     }
 }

@@ -228,13 +228,11 @@
     <Content Include="Admin\Default.aspx" />
     <Content Include="Admin\Login.aspx" />
     <Content Include="Admin\Marks\AdminObjection.aspx" />
-    <Content Include="Admin\Marks\CandidateObjections.aspx" />
     <Content Include="Admin\Marks\Dashboard.aspx" />
-    <Content Include="Admin\Objections\AdminObjection.aspx" />
-    <Content Include="Admin\Objections\CandidateObjections.aspx" />
-    <Content Include="Admin\Objections\Dashboard.aspx" />
-    <Content Include="Admin\Objections\ObjectionWindow.aspx" />
-    <Content Include="Admin\Objections\UploadKeyAnswer.aspx" />
+    <Content Include="Admin\AnswerKey\AdminObjection.aspx" />
+    <Content Include="Admin\AnswerKey\Dashboard.aspx" />
+    <Content Include="Admin\AnswerKey\ObjectionWindow.aspx" />
+    <Content Include="Admin\AnswerKey\UploadKeyAnswer.aspx" />
     <Content Include="Admin\Results\UploadKeyAnswer.aspx" />
     <Content Include="Admin\Results\UploadResults.aspx" />
     <Content Include="Admin\UploadCandidates.aspx" />
@@ -258,12 +256,12 @@
     <Content Include="Marks\MarksDocument.ashx" />
     <Content Include="Marks\Objection.aspx" />
     <Content Include="NotFound.aspx" />
-    <Content Include="Objections\MyObjections.aspx" />
-    <Content Include="Objections\Objection.aspx" />
-    <Content Include="Objections\ObjectionDocument.ashx" />
-    <Content Include="Objections\Pay.aspx" />
-    <Content Include="Objections\PaymentPush.ashx" />
-    <Content Include="Objections\PaymentResponse.aspx" />
+    <Content Include="AnswerKey\MyObjections.aspx" />
+    <Content Include="AnswerKey\Objection.aspx" />
+    <Content Include="AnswerKey\ObjectionDocument.ashx" />
+    <Content Include="AnswerKey\Pay.aspx" />
+    <Content Include="AnswerKey\PaymentPush.ashx" />
+    <Content Include="AnswerKey\PaymentResponse.aspx" />
     <Content Include="Results\Result.aspx" />
     <Content Include="Scripts\form-encrypt.js" />
     <Content Include="Scripts\dob-mask.js" />
@@ -334,13 +332,6 @@
     <Compile Include="Admin\Marks\AdminObjection.aspx.designer.cs">
       <DependentUpon>AdminObjection.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Admin\Marks\CandidateObjections.aspx.cs">
-      <DependentUpon>CandidateObjections.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Admin\Marks\CandidateObjections.aspx.designer.cs">
-      <DependentUpon>CandidateObjections.aspx</DependentUpon>
-    </Compile>
     <Compile Include="Admin\Marks\Dashboard.aspx.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -348,39 +339,32 @@
     <Compile Include="Admin\Marks\Dashboard.aspx.designer.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Admin\Objections\AdminObjection.aspx.cs">
+    <Compile Include="Admin\AnswerKey\AdminObjection.aspx.cs">
       <DependentUpon>AdminObjection.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Admin\Objections\AdminObjection.aspx.designer.cs">
+    <Compile Include="Admin\AnswerKey\AdminObjection.aspx.designer.cs">
       <DependentUpon>AdminObjection.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Admin\Objections\CandidateObjections.aspx.cs">
-      <DependentUpon>CandidateObjections.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Admin\Objections\CandidateObjections.aspx.designer.cs">
-      <DependentUpon>CandidateObjections.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Admin\Objections\Dashboard.aspx.cs">
+    <Compile Include="Admin\AnswerKey\Dashboard.aspx.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Admin\Objections\Dashboard.aspx.designer.cs">
+    <Compile Include="Admin\AnswerKey\Dashboard.aspx.designer.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Admin\Objections\ObjectionWindow.aspx.cs">
+    <Compile Include="Admin\AnswerKey\ObjectionWindow.aspx.cs">
       <DependentUpon>ObjectionWindow.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Admin\Objections\ObjectionWindow.aspx.designer.cs">
+    <Compile Include="Admin\AnswerKey\ObjectionWindow.aspx.designer.cs">
       <DependentUpon>ObjectionWindow.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Admin\Objections\UploadKeyAnswer.aspx.cs">
+    <Compile Include="Admin\AnswerKey\UploadKeyAnswer.aspx.cs">
       <DependentUpon>UploadKeyAnswer.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Admin\Objections\UploadKeyAnswer.aspx.designer.cs">
+    <Compile Include="Admin\AnswerKey\UploadKeyAnswer.aspx.designer.cs">
       <DependentUpon>UploadKeyAnswer.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\Results\UploadKeyAnswer.aspx.cs">
@@ -443,35 +427,35 @@
       <DependentUpon>Objection.aspx</DependentUpon>
     </Compile>
     <Compile Include="MyPolicy.cs" />
-    <Compile Include="Objections\MyObjections.aspx.cs">
+    <Compile Include="AnswerKey\MyObjections.aspx.cs">
       <DependentUpon>MyObjections.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Objections\MyObjections.aspx.designer.cs">
+    <Compile Include="AnswerKey\MyObjections.aspx.designer.cs">
       <DependentUpon>MyObjections.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Objections\Objection.aspx.cs">
+    <Compile Include="AnswerKey\Objection.aspx.cs">
       <DependentUpon>Objection.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Objections\Objection.aspx.designer.cs">
+    <Compile Include="AnswerKey\Objection.aspx.designer.cs">
       <DependentUpon>Objection.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Objections\ObjectionDocument.ashx.cs">
+    <Compile Include="AnswerKey\ObjectionDocument.ashx.cs">
       <DependentUpon>ObjectionDocument.ashx</DependentUpon>
     </Compile>
-    <Compile Include="Objections\Pay.aspx.cs">
+    <Compile Include="AnswerKey\Pay.aspx.cs">
       <DependentUpon>Pay.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Objections\PaymentPush.ashx.cs">
+    <Compile Include="AnswerKey\PaymentPush.ashx.cs">
       <DependentUpon>PaymentPush.ashx</DependentUpon>
     </Compile>
-    <Compile Include="Objections\PaymentResponse.aspx.cs">
+    <Compile Include="AnswerKey\PaymentResponse.aspx.cs">
       <DependentUpon>PaymentResponse.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Objections\PaymentResponse.aspx.designer.cs">
+    <Compile Include="AnswerKey\PaymentResponse.aspx.designer.cs">
       <DependentUpon>PaymentResponse.aspx</DependentUpon>
     </Compile>
     <Compile Include="ObjectionSession.cs" />
@@ -490,6 +474,7 @@
       <DependentUpon>Result.aspx</DependentUpon>
     </Compile>
     <Compile Include="Results\XlsxRowReader.cs" />
+    <Compile Include="MovedPages.cs" />
     <Compile Include="PortalModules.cs" />
     <Compile Include="Security\AdminAudit.cs" />
     <Compile Include="Security\OutboundTls.cs" />

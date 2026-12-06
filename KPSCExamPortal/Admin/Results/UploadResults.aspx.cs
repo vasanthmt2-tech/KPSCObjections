@@ -61,9 +61,14 @@ namespace KPSCExamPortal.Admin.Results
             get { return ddlExamCode.SelectedIndex > 0 ? ddlExamCode.SelectedValue.Trim() : ""; }
         }
 
-        private void BindExamination()
+        /// <summary>
+        /// The active examinations (dbo.Exam.IsActive = 'Y'), keeping the
+        /// examination <paramref name="keep"/> selected while it is still among them.
+        /// </summary>
+        private void BindExamination(string keep = null)
         {
-            DataTable dt = sh.ExecuteDataTable("SELECT ExamCode, ExamDescription FROM dbo.Exam ORDER BY ExamCode");
+            DataTable dt = sh.ExecuteDataTable(
+                "SELECT ExamCode, ExamDescription FROM dbo.Exam WHERE IsActive = 'Y' ORDER BY ExamCode");
 
             ddlExamCode.Items.Clear();
             ddlExamCode.DataSource = dt;
@@ -71,12 +76,35 @@ namespace KPSCExamPortal.Admin.Results
             ddlExamCode.DataTextField = "ExamDescription";
             ddlExamCode.DataBind();
             ddlExamCode.Items.Insert(0, new ListItem(Select, Select));
+
+            if (!string.IsNullOrEmpty(keep) && ddlExamCode.Items.FindByValue(keep) != null)
+                ddlExamCode.SelectedValue = keep;
+        }
+
+        /// <summary>
+        /// Reloads the examination list before the page shows or changes results:
+        /// an examination made inactive since the page was opened drops out, and
+        /// then its results are neither shown, uploaded nor deleted. False (with
+        /// a message) when <paramref name="examCode"/> is no longer active.
+        /// </summary>
+        private bool ExamStillActive(string examCode)
+        {
+            BindExamination(examCode);
+
+            if (SelectedExamCode == examCode)
+                return true;
+
+            ShowMessage("That examination is no longer active, so its results are hidden. Please select another examination.", false);
+            BindSummary();
+            return false;
         }
 
         protected void ddlExamCode_SelectedIndexChanged(object sender, EventArgs e)
         {
             lblMessage.Text = "";
-            BindSummary();
+
+            if (ExamStillActive(SelectedExamCode))
+                BindSummary();
         }
 
         /// <summary>Results uploaded for the selected examination, per paper.</summary>
@@ -120,6 +148,9 @@ namespace KPSCExamPortal.Admin.Results
                 ShowMessage("Please select Examination.", false);
                 return;
             }
+
+            if (!ExamStillActive(examCode))
+                return;
 
             if (!fuResults.HasFile)
             {
@@ -649,6 +680,9 @@ namespace KPSCExamPortal.Admin.Results
             string paper = Convert.ToString(e.CommandArgument);
 
             if (examCode.Length == 0 || (paper != "P1" && paper != "P2"))
+                return;
+
+            if (!ExamStillActive(examCode))
                 return;
 
             try

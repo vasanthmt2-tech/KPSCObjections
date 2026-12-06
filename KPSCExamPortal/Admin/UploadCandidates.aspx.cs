@@ -48,9 +48,6 @@ namespace KPSCExamPortal.Admin
         // 10 minutes (Web.config executionTimeout for this page).
         private const int UploadSqlTimeoutSeconds = 300;
 
-        // Candidates.ExamCode is char(1).
-        private const int MaxExamCodeLength = 1;
-
         private static readonly Regex RegNoPattern = new Regex(@"^[A-Za-z0-9]{1,10}$");
         private static readonly Regex BarcodePattern = new Regex(@"^[A-Za-z0-9]{1,20}$");
 
@@ -116,7 +113,7 @@ namespace KPSCExamPortal.Admin
         private void BindExamination()
         {
             DataTable dt = sh.ExecuteDataTable(
-                "SELECT ExamCode, ExamDescription FROM dbo.Exam ORDER BY ExamCode");
+                "SELECT ExamCode, ExamDescription FROM dbo.Exam WHERE IsActive = 'Y' ORDER BY ExamCode");
 
             ddlExamCode.Items.Clear();
             ddlExamCode.DataSource = dt;
@@ -399,7 +396,9 @@ namespace KPSCExamPortal.Admin
                               FROM #CandidateUpload", con, transaction))
                         {
                             cmd.CommandTimeout = UploadSqlTimeoutSeconds;
-                            cmd.Parameters.Add("@ExamCode", SqlDbType.Char, 1).Value = examCode;
+                            // The selected examination's code, varchar(5) like dbo.Exam
+                            // (FK_Candidates_Exam, migration 017).
+                            cmd.Parameters.Add("@ExamCode", SqlDbType.VarChar, 5).Value = examCode;
                             cmd.ExecuteNonQuery();
                         }
 
@@ -577,7 +576,8 @@ namespace KPSCExamPortal.Admin
                             // NOT EXISTS with a plain ExamCode comparison: the LEFT JOIN
                             // on LTRIM(RTRIM(ExamCode)) it replaces took 40 seconds for
                             // 88,000 rows against 147,000 candidates; this takes well
-                            // under a second. ExamCode is char(1), written only by step 1.
+                            // under a second. ExamCode is written only by step 1, as
+                            // dbo.Exam has it (migration 017).
                             @"SELECT DISTINCT u.RegNo
                               FROM #VersionUpload u
                               WHERE NOT EXISTS (SELECT 1 FROM dbo.Candidates c
@@ -692,14 +692,6 @@ namespace KPSCExamPortal.Admin
             if (examCode.Length == 0)
             {
                 ShowMessage(message, "Please select Examination.", false);
-                return false;
-            }
-
-            if (examCode.Length > MaxExamCodeLength)
-            {
-                ShowMessage(message,
-                    "Candidates cannot be uploaded for this examination: the candidate table " +
-                    "holds examination codes of one character only.", false);
                 return false;
             }
 

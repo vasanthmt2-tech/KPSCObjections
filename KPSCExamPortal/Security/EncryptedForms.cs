@@ -37,7 +37,7 @@ namespace KPSCExamPortal.Security
         /// <summary>Paths that receive posts from outside (SBI ePay); these stay plain.</summary>
         private static readonly string[] PlainPostPaths =
         {
-            "~/Objections/PaymentResponse", "~/Objections/PaymentResponse.aspx", "~/Objections/PaymentPush.ashx"
+            "~/AnswerKey/PaymentResponse", "~/AnswerKey/PaymentResponse.aspx", "~/AnswerKey/PaymentPush.ashx"
         };
 
         /// <summary>Call once from Application_Start.</summary>

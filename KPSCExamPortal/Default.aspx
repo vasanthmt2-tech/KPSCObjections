@@ -5,8 +5,6 @@
     <div class="home-page">
 
         <h2 class="home-title">Candidate Services</h2>
-        <p class="home-intro">Sign in once with your registration number and date of birth,
-            then use any of these services.</p>
 
         <div class="home-cards">
 

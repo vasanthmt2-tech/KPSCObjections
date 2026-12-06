@@ -5,7 +5,7 @@
      <link href="<%: ResolveUrl("~/css/Objection.css?v=2") %>" rel="stylesheet" />
     <div class="candidate-panel">
         <div class="panel-heading">
-                OBJECTION DETAILS
+                MARKS OBJECTION DETAILS
             </div>
 
             <div class="candidate-body">
@@ -19,8 +19,13 @@
 
                         <asp:LinkButton ID="lnkObjectionSummary" runat="server"
                             Text="Subject Wise Objections"
-                            CssClass="btn btn-outline-primary"
+                            CssClass="btn btn-outline-primary me-2"
                             OnClick="lnkObjectionSummary_Click" />
+
+                        <asp:LinkButton ID="lnkCandidateObjections" runat="server"
+                            Text="Candidate Wise Objections"
+                            CssClass="btn btn-outline-primary me-2"
+                            OnClick="lnkCandidateObjections_Click" />
 
                     </div>
                 </div>
@@ -129,6 +134,85 @@
                             </Columns>
                         </asp:GridView>
                     </div>
+                </div>
+            </div>
+
+            <%-- Candidate Wise Objections: everyone's, or one candidate's by registration number --%>
+            <div class="candidate-body" id="divCandidateObjections" runat="server" visible="false">
+                <p class="text-muted mt-2">Marks objections submitted by candidates of active examinations.</p>
+
+                <%-- Search: Enter in the box runs the search --%>
+                <asp:Panel ID="pnlSearch" runat="server" DefaultButton="btnSearch"
+                    CssClass="row g-2 align-items-center mb-3">
+                    <div class="col-auto">
+                        <label class="form-label mb-0" for="<%= txtRegNo.ClientID %>">Registration Number</label>
+                    </div>
+                    <div class="col-auto">
+                        <asp:TextBox ID="txtRegNo"
+                            runat="server"
+                            CssClass="form-control"
+                            MaxLength="10"
+                            autocomplete="off"
+                            placeholder="Enter registration number" />
+                    </div>
+                    <div class="col-auto">
+                        <asp:Button ID="btnSearch"
+                            runat="server"
+                            Text="Search"
+                            CssClass="btn btn-primary"
+                            CausesValidation="false"
+                            OnClick="btnSearch_Click" />
+                    </div>
+                    <div class="col-auto">
+                        <asp:Button ID="btnShowAll"
+                            runat="server"
+                            Text="Show All"
+                            CssClass="btn btn-outline-secondary"
+                            CausesValidation="false"
+                            OnClick="btnShowAll_Click" />
+                    </div>
+                </asp:Panel>
+
+                <%-- Number of objections for the search (or for everyone) --%>
+                <div class="mb-3">
+                    <asp:Label ID="lblCandidateCount" runat="server" CssClass="fw-bold" />
+                </div>
+
+                <div class="table-responsive">
+                    <asp:GridView ID="gvCandidateObjections"
+                        runat="server"
+                        AutoGenerateColumns="False"
+                        CssClass="table table-bordered table-striped table-hover"
+                        GridLines="None"
+                        Width="100%"
+                        AllowPaging="True"
+                        PageSize="50"
+                        EmptyDataText="No submitted objections found."
+                        OnPageIndexChanging="gvCandidateObjections_PageIndexChanging">
+
+                        <Columns>
+
+                            <asp:TemplateField HeaderText="Sl. No.">
+                                <ItemTemplate>
+                                    <%# Container.DataItemIndex + 1 %>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+
+                            <asp:BoundField DataField="Regno" HeaderText="Reg. No." />
+                            <asp:BoundField DataField="ExamDesc" HeaderText="Examination" />
+                            <asp:BoundField DataField="SubjectDesc" HeaderText="Subject" />
+                            <asp:BoundField DataField="VersionCode" HeaderText="Version Code" />
+                            <asp:BoundField DataField="Remarks" HeaderText="Remarks"
+                                ItemStyle-CssClass="text-break" ItemStyle-Width="35%" />
+                            <asp:BoundField DataField="FileName" HeaderText="Document" />
+                            <asp:BoundField DataField="SubmittedDate" HeaderText="Submitted Date"
+                                DataFormatString="{0:dd-MM-yyyy HH:mm}" />
+
+                        </Columns>
+
+                        <HeaderStyle CssClass="table-dark" />
+                        <PagerStyle CssClass="grid-pager" />
+                    </asp:GridView>
                 </div>
             </div>
         </div>

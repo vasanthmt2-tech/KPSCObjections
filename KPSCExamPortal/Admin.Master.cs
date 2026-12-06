@@ -15,7 +15,7 @@ namespace KPSCExamPortal
 
             // The answer key objection module can be switched off (see PortalModules).
             lnkKeyDashboard.Visible = lnkKeyUpload.Visible = lnkKeyObjections.Visible =
-                lnkKeyCandidates.Visible = PortalModules.KeyAnswerObjections;
+                PortalModules.KeyAnswerObjections;
 
             if (isLoggedIn)
             {

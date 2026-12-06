@@ -36,7 +36,7 @@
         </div>
 
         <asp:Label ID="lblNoExam" runat="server" CssClass="text-danger fw-bold" Visible="false"
-            Text="No examination has been set up yet." />
+            Text="No active examination has been set up yet." />
 
         <asp:Panel ID="pnlContent" runat="server">
 
@@ -75,7 +75,7 @@
             </div>
 
             <%-- Subject-wise --%>
-            <div class="dash-section">Objections received – subject-wise</div>
+            <div class="dash-section">Objections received &ndash; subject-wise</div>
             <div class="table-responsive">
                 <asp:Repeater ID="rptSubjects" runat="server">
                     <HeaderTemplate>

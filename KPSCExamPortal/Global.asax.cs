@@ -47,6 +47,10 @@ namespace KPSCExamPortal
             // A switched-off module's pages answer 404 (see PortalModules).
             PortalModules.RejectIfSwitchedOff(Context);
 
+            // The answer key objection pages' old addresses (see MovedPages).
+            if (MovedPages.ForwardOldAddress(Context))
+                return;
+
             // Form posts arrive encrypted; decrypt them before ASP.NET reads the
             // body, and refuse plain posts (except SBI ePay's callbacks).
             if (EncryptedForms.OnBeginRequest(Context))

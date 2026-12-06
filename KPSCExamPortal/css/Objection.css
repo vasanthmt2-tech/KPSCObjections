@@ -267,3 +267,45 @@
         margin-bottom: 16px;
     }
 }
+
+/* Scrolling last date to submit on the candidate's objection pages.
+   The text starts past the right edge (padding of the box's width) and moves
+   left until it is gone; it stops under the mouse, and stands still for
+   those who ask their system for reduced motion. */
+.last-date-marquee {
+    overflow: hidden;
+    white-space: nowrap;
+    background: #fff3d6;
+    border: 1px solid #f0d48a;
+    border-radius: 4px;
+    padding: 8px 0;
+    margin-bottom: 16px;
+}
+
+    .last-date-marquee .last-date-text {
+        display: inline-block;
+        padding-left: 100%;
+        color: #a10000;
+        font-weight: 600;
+        animation: last-date-scroll 20s linear infinite;
+    }
+
+    .last-date-marquee:hover .last-date-text {
+        animation-play-state: paused;
+    }
+
+@keyframes last-date-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .last-date-marquee {
+        white-space: normal;
+    }
+
+        .last-date-marquee .last-date-text {
+            padding: 0 12px;
+            animation: none;
+        }
+}
