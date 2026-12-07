@@ -84,12 +84,12 @@
 
             <a href="~/Admin/Default.aspx" runat="server" class="home-link" title="Home">&#8962;</a>
             <a id="lnkKeyDashboard" href="~/Admin/AnswerKey/Dashboard.aspx" runat="server">DASHBOARD</a>
-            <a href="~/Admin/UploadCandidates.aspx" runat="server">UPLOAD CANDIDATES</a>
-            <a id="lnkKeyUpload" href="~/Admin/AnswerKey/UploadKeyAnswer.aspx" runat="server">UPLOAD KEY ANSWERS</a>
-            <a id="lnkKeyObjections" href="~/Admin/AnswerKey/AdminObjection.aspx" runat="server">OBJECTIONS</a>
+            <a id="lnkKeyObjections" href="~/Admin/AnswerKey/AdminObjection.aspx" runat="server">ANSWER KEY OBJECTIONS</a>
             <a href="~/Admin/AnswerKey/ObjectionWindow.aspx" runat="server">OBJECTION WINDOW</a>
             <a href="~/Admin/Marks/Dashboard.aspx" runat="server">MARKS DASHBOARD</a>
             <a href="~/Admin/Marks/AdminObjection.aspx" runat="server">MARKS OBJECTIONS</a>
+            <a href="~/Admin/UploadCandidates.aspx" runat="server">UPLOAD CANDIDATES</a>
+            <a id="lnkKeyUpload" href="~/Admin/AnswerKey/UploadKeyAnswer.aspx" runat="server">UPLOAD KEY ANSWERS</a>
             <a href="~/Admin/Results/UploadResults.aspx" runat="server">UPLOAD RESULTS</a>
             <a href="~/Admin/Results/UploadKeyAnswer.aspx" runat="server">UPLOAD FINAL KEY</a>
             <a href="~/Admin/AuditTrail.aspx" runat="server">AUDIT TRAIL</a>
