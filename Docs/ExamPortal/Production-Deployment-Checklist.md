@@ -3,9 +3,11 @@
 The Exam Portal (KPSCExamPortal) replaces the old portal as the IIS application
 **`Objections`** at `https://kpsc.karnataka.gov.in/Objections/`.
 
-Publish folder (Release build of commit 2a528c3): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-07`.
-It replaces `ExamPortal_Prod_2026-12-06_2`; the only difference is the admin
-Objection Details grid and Excel (Master Q.No, Candidate Q.No, Candidate Answer).
+Publish folder (Release build of commit 7f4697f): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-07_2`.
+It replaces the earlier `ExamPortal_Prod_2026-12-06_2` and `ExamPortal_Prod_2026-12-07`
+folders. Admin changes since 12-06: Master Q.No, Candidate Q.No and Candidate Answer in
+Objection Details and Candidate Wise Objections (with an Excel of the latter), paper
+names in Uploaded Key Answer Documents, and the menu order (ANSWER KEY OBJECTIONS).
 It has no `connectionStrings.config` or `appSettings.secrets.config` (the project
 publishes the laptop's copies; they were deleted from this folder). Its
 `UploadedKeyAnswers` holds the two SAAD (HK) provisional key files the backup's
