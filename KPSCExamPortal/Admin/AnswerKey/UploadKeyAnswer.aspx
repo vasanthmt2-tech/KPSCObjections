@@ -80,7 +80,7 @@
                     HeaderText="Examination" />
 
                 <asp:BoundField
-                    DataField="SubjectCode"
+                    DataField="SubjectDesc"
                     HeaderText="Subject Code" />
 
                 <asp:BoundField

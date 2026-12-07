@@ -106,10 +106,14 @@ namespace KPSCExamPortal.Admin.AnswerKey
                         d.ExamCode,
                         ISNULL(e.ExamDescription, d.ExamCode) AS ExamDesc,
                         d.SubjectCode,
+                        ISNULL(s.SubjectDescription, d.SubjectCode) AS SubjectDesc,
                         d.FileName,
                         d.UploadedOn
                     FROM dbo.UploadedKeyAnswerDocuments d
                     INNER JOIN dbo.Exam e ON e.ExamCode = d.ExamCode AND e.IsActive = 'Y'
+                    -- d.SubjectCode holds the paper code (P1, P2); its name
+                    -- (Paper I - 673) is that examination's dbo.Subject row.
+                    LEFT JOIN dbo.Subject s ON s.ExamCode = d.ExamCode AND s.PaperCode = d.SubjectCode
                     ORDER BY d.UploadedOn DESC";
 
                 using (SqlDataAdapter da =
