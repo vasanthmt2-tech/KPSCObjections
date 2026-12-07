@@ -77,14 +77,17 @@
                                 <asp:BoundField DataField="VersionCode"
                                     HeaderText="Version Code" />
 
+                                <asp:BoundField DataField="MasterQuestionNo"
+                                    HeaderText="Master Q.No" />
+
                                 <asp:BoundField DataField="QuestionNo"
-                                    HeaderText="Question Number" />
+                                    HeaderText="Candidate Q.No" />
 
                                 <asp:BoundField DataField="KeyAnswer"
                                     HeaderText="Key Answer" />
 
-                                <asp:BoundField DataField="ObjectionAnswer"
-                                    HeaderText="Objection Answer" />
+                                <asp:BoundField DataField="CandidateAnswer"
+                                    HeaderText="Candidate Answer" />
 
                                 <asp:BoundField DataField="Remarks"
                                     HeaderText="Remarks" />

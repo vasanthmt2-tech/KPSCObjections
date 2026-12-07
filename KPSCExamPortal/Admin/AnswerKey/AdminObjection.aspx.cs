@@ -46,13 +46,26 @@ namespace KPSCExamPortal.Admin.AnswerKey
             INNER JOIN dbo.Exam e ON e.ExamCode = c.ExamCode AND e.IsActive = 'Y'
             LEFT JOIN dbo.Subject s ON s.PaperCode = o.PaperCode AND s.ExamCode = c.ExamCode";
 
+        // QuestionNo is the number in the candidate's own version;
+        // MasterQuestionNo is that question in the master key (DetailsMasterJoin).
         private static readonly string DetailsColumns = @"
             SELECT ISNULL(e.ExamDescription, c.ExamCode) AS ExamDesc,
-                   o.PaperCode AS SubjectCode, s.SubjectDescription AS SubjectDesc, o.RegNo, o.VersionCode, o.QuestionNo,
-                   o.KeyAnswer, " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS ObjectionAnswer,
+                   o.PaperCode AS SubjectCode, s.SubjectDescription AS SubjectDesc, o.RegNo, o.VersionCode,
+                   map.MasterQuestionNo, o.QuestionNo,
+                   o.KeyAnswer, " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS CandidateAnswer,
                    o.Remarks, d.FileName AS SupportingDocument,
                    ISNULL(p.SBIReferenceNo, p.MerchantOrderNo) AS TransactionID,
                    CONVERT(varchar(10), ISNULL(p.PaymentDate, p.CreatedDate), 103) AS SubmittedDate";
+
+        // The master question of each objection, through its version's Set
+        // column (Security\KeySets.cs), as Question Wise Objections counts it.
+        // One map row per version question, so no objection is repeated; LEFT,
+        // so an objection whose question is not in the key still shows (no
+        // master number). Not needed to count the rows.
+        private static readonly string DetailsMasterJoin = @"
+            LEFT JOIN " + KeySets.MasterMapSql(null) + @" map
+                ON map.ExamCode = c.ExamCode AND map.SubjectCode = o.PaperCode
+               AND map.VersionCode = o.VersionCode AND map.VersionQuestionNo = o.QuestionNo";
 
         private const string DetailsOrder = " ORDER BY c.ExamCode, o.PaperCode, o.QuestionNo, o.RegNo";
 
@@ -73,7 +86,7 @@ namespace KPSCExamPortal.Admin.AnswerKey
             int skip = gvObjections.PageIndex * gvObjections.PageSize;
 
             DataTable dt = sh.ExecuteDataTable(
-                DetailsColumns + DetailsFrom + DetailsOrder +
+                DetailsColumns + DetailsFrom + DetailsMasterJoin + DetailsOrder +
                 " OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY",
                 new SqlParameter("@Skip", SqlDbType.Int) { Value = skip },
                 new SqlParameter("@Take", SqlDbType.Int) { Value = gvObjections.PageSize });
@@ -101,15 +114,15 @@ namespace KPSCExamPortal.Admin.AnswerKey
         /// <summary>Every submitted objection, all examinations, as one Excel file.</summary>
         protected void btnDetailsExcel_Click(object sender, EventArgs e)
         {
-            DataTable dt = sh.ExecuteDataTable(DetailsColumns + DetailsFrom + DetailsOrder);
+            DataTable dt = sh.ExecuteDataTable(DetailsColumns + DetailsFrom + DetailsMasterJoin + DetailsOrder);
 
             AdminAudit.Record(Context, AdminAudit.DownloadObjectionsExcel,
                 "All objection details: " + dt.Rows.Count + " objections");
 
-            string[] headers = { "Examination", "Paper", "Subject", "Reg. No.", "Version", "Question No.", "Key Answer",
-                                 "Objection Answer", "Remarks", "Document", "Transaction Id", "Submitted Date" };
-            string[] columns = { "ExamDesc", "SubjectCode", "SubjectDesc", "RegNo", "VersionCode", "QuestionNo", "KeyAnswer",
-                                 "ObjectionAnswer", "Remarks", "SupportingDocument", "TransactionID", "SubmittedDate" };
+            string[] headers = { "Examination", "Paper", "Subject", "Reg. No.", "Version", "Master Q.No", "Candidate Q.No",
+                                 "Key Answer", "Candidate Answer", "Remarks", "Document", "Transaction Id", "Submitted Date" };
+            string[] columns = { "ExamDesc", "SubjectCode", "SubjectDesc", "RegNo", "VersionCode", "MasterQuestionNo", "QuestionNo",
+                                 "KeyAnswer", "CandidateAnswer", "Remarks", "SupportingDocument", "TransactionID", "SubmittedDate" };
 
             using (ClosedXML.Excel.XLWorkbook workbook = new ClosedXML.Excel.XLWorkbook())
             using (MemoryStream ms = new MemoryStream())
@@ -131,7 +144,7 @@ namespace KPSCExamPortal.Admin.AnswerKey
 
                 sheet.SheetView.FreezeRows(1);
                 sheet.Columns().Width = 16;
-                sheet.Column(9).Width = 60;
+                sheet.Column(Array.IndexOf(columns, "Remarks") + 1).Width = 60;
 
                 workbook.SaveAs(ms);
 
