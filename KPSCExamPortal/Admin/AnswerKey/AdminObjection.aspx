@@ -65,6 +65,10 @@
                             OnPageIndexChanging="gvObjections_PageIndexChanging">
 
                             <Columns>
+                                <asp:TemplateField HeaderText="Sl. No.">
+                                    <ItemTemplate><%# gvObjections.PageIndex * gvObjections.PageSize + Container.DisplayIndex + 1 %></ItemTemplate>
+                                </asp:TemplateField>
+
                                 <asp:BoundField DataField="ExamDesc"
                                    HeaderText="Examination" />
 
@@ -122,6 +126,10 @@
                             OnRowCommand="gvObjectionSummary_RowCommand">
 
                             <Columns>
+                                <asp:TemplateField HeaderText="Sl. No.">
+                                    <ItemTemplate><%# Container.DisplayIndex + 1 %></ItemTemplate>
+                                </asp:TemplateField>
+
                                 <asp:BoundField DataField="ExamDesc"
                                    HeaderText="Examination" />
 

@@ -52,6 +52,10 @@
             EmptyDataText="No audit entries for these filters."
             OnPageIndexChanging="gvAudit_PageIndexChanging">
             <Columns>
+                <asp:TemplateField HeaderText="Sl. No.">
+                    <ItemTemplate><%# gvAudit.PageIndex * gvAudit.PageSize + Container.DisplayIndex + 1 %></ItemTemplate>
+                </asp:TemplateField>
+
                 <asp:BoundField DataField="AuditTime" HeaderText="Time" DataFormatString="{0:dd-MMM-yyyy hh:mm:ss tt}"
                     ItemStyle-CssClass="text-nowrap" />
                 <asp:BoundField DataField="AdminUser" HeaderText="Admin" />

@@ -58,6 +58,10 @@
                 EmptyDataText="No results uploaded for this examination."
                 OnRowCommand="gvSummary_RowCommand">
                 <Columns>
+                    <asp:TemplateField HeaderText="Sl. No.">
+                        <ItemTemplate><%# Container.DisplayIndex + 1 %></ItemTemplate>
+                    </asp:TemplateField>
+
                     <asp:BoundField DataField="PaperCode" HeaderText="Paper" />
                     <asp:BoundField DataField="SubjectDesc" HeaderText="Subject" />
                     <asp:BoundField DataField="Candidates" HeaderText="Candidates" DataFormatString="{0:N0}" />

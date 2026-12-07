@@ -22,6 +22,10 @@
                             Width="100%">
 
                             <Columns>
+                                <asp:TemplateField HeaderText="Sl. No.">
+                                    <ItemTemplate><%# Container.DisplayIndex + 1 %></ItemTemplate>
+                                </asp:TemplateField>
+
                                 <asp:BoundField DataField="SubjectCode"
                                     HeaderText="Subject" />
 
