@@ -134,7 +134,8 @@ namespace KPSCExamPortal.Admin.Marks
             litCandidates.Text = Num(candidates);
             litCandidatesSub.Text = Html(candidates == 0
                 ? "no candidates uploaded yet"
-                : Percent(submittedCandidates, candidates) + " have submitted objections");
+                : Plural(submittedCandidates, "candidate") + " (" + Percent(submittedCandidates, candidates) +
+                  (submittedCandidates == 1 ? ") has" : ") have") + " submitted objections");
 
             BindWindow();
         }
@@ -245,7 +246,14 @@ namespace KPSCExamPortal.Admin.Marks
             if (whole <= 0)
                 return "0%";
 
-            return (Convert.ToDecimal(part) * 100m / whole).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+            decimal share = Convert.ToDecimal(part) * 100m / whole;
+
+            // A small share keeps two decimals (3 of 9,853 is 0.03%), and a
+            // share too small even for that never shows as 0%.
+            if (share > 0m && share < 0.01m)
+                return "less than 0.01%";
+
+            return share.ToString(share < 1m ? "0.##" : "0.#", CultureInfo.InvariantCulture) + "%";
         }
 
         /// <summary>Bar width (0-100) for a share, as an invariant number for a style attribute.</summary>
