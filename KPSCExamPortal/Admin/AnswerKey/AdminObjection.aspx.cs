@@ -20,7 +20,8 @@ namespace KPSCExamPortal.Admin.AnswerKey
     /// Admin view of the submitted (paid) key answer objections of active
     /// examinations (IsActive = 'Y'), one list per button: Objection Details (50 to a page, Excel of all), Question Wise
     /// Objections (count per master question, with its Excel and ZIP) and
-    /// Candidate Wise Objections (everyone's, or one registration number's).
+    /// Candidate Wise Objections (everyone's, or one registration number's,
+    /// with an Excel of that list).
     /// </summary>
     public partial class AdminObjection : KPSCExamPortal.Security.AdminPage
     {
@@ -47,7 +48,7 @@ namespace KPSCExamPortal.Admin.AnswerKey
             LEFT JOIN dbo.Subject s ON s.PaperCode = o.PaperCode AND s.ExamCode = c.ExamCode";
 
         // QuestionNo is the number in the candidate's own version;
-        // MasterQuestionNo is that question in the master key (DetailsMasterJoin).
+        // MasterQuestionNo is that question in the master key (MasterQuestionJoin).
         private static readonly string DetailsColumns = @"
             SELECT ISNULL(e.ExamDescription, c.ExamCode) AS ExamDesc,
                    o.PaperCode AS SubjectCode, s.SubjectDescription AS SubjectDesc, o.RegNo, o.VersionCode,
@@ -61,8 +62,9 @@ namespace KPSCExamPortal.Admin.AnswerKey
         // column (Security\KeySets.cs), as Question Wise Objections counts it.
         // One map row per version question, so no objection is repeated; LEFT,
         // so an objection whose question is not in the key still shows (no
-        // master number). Not needed to count the rows.
-        private static readonly string DetailsMasterJoin = @"
+        // master number). Not needed to count the rows. Used by Objection
+        // Details and Candidate Wise Objections (o = objection, c = candidate).
+        private static readonly string MasterQuestionJoin = @"
             LEFT JOIN " + KeySets.MasterMapSql(null) + @" map
                 ON map.ExamCode = c.ExamCode AND map.SubjectCode = o.PaperCode
                AND map.VersionCode = o.VersionCode AND map.VersionQuestionNo = o.QuestionNo";
@@ -86,7 +88,7 @@ namespace KPSCExamPortal.Admin.AnswerKey
             int skip = gvObjections.PageIndex * gvObjections.PageSize;
 
             DataTable dt = sh.ExecuteDataTable(
-                DetailsColumns + DetailsFrom + DetailsMasterJoin + DetailsOrder +
+                DetailsColumns + DetailsFrom + MasterQuestionJoin + DetailsOrder +
                 " OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY",
                 new SqlParameter("@Skip", SqlDbType.Int) { Value = skip },
                 new SqlParameter("@Take", SqlDbType.Int) { Value = gvObjections.PageSize });
@@ -114,7 +116,7 @@ namespace KPSCExamPortal.Admin.AnswerKey
         /// <summary>Every submitted objection, all examinations, as one Excel file.</summary>
         protected void btnDetailsExcel_Click(object sender, EventArgs e)
         {
-            DataTable dt = sh.ExecuteDataTable(DetailsColumns + DetailsFrom + DetailsMasterJoin + DetailsOrder);
+            DataTable dt = sh.ExecuteDataTable(DetailsColumns + DetailsFrom + MasterQuestionJoin + DetailsOrder);
 
             AdminAudit.Record(Context, AdminAudit.DownloadObjectionsExcel,
                 "All objection details: " + dt.Rows.Count + " objections");
@@ -124,6 +126,15 @@ namespace KPSCExamPortal.Admin.AnswerKey
             string[] columns = { "ExamDesc", "SubjectCode", "SubjectDesc", "RegNo", "VersionCode", "MasterQuestionNo", "QuestionNo",
                                  "KeyAnswer", "CandidateAnswer", "Remarks", "SupportingDocument", "TransactionID", "SubmittedDate" };
 
+            SendExcel(dt, headers, columns, "ObjectionDetails_All");
+        }
+
+        /// <summary>
+        /// Sends the rows as an .xlsx download named prefix_yyyyMMdd_HHmm.xlsx:
+        /// one bold header row, then the given columns in order.
+        /// </summary>
+        private void SendExcel(DataTable dt, string[] headers, string[] columns, string fileNamePrefix)
+        {
             using (ClosedXML.Excel.XLWorkbook workbook = new ClosedXML.Excel.XLWorkbook())
             using (MemoryStream ms = new MemoryStream())
             {
@@ -152,7 +163,7 @@ namespace KPSCExamPortal.Admin.AnswerKey
                 Response.Buffer = true;
                 Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
                 Response.AddHeader("Content-Disposition",
-                    "attachment;filename=ObjectionDetails_All_" + DateTime.Now.ToString("yyyyMMdd_HHmm", System.Globalization.CultureInfo.InvariantCulture) + ".xlsx");
+                    "attachment;filename=" + fileNamePrefix + "_" + DateTime.Now.ToString("yyyyMMdd_HHmm", System.Globalization.CultureInfo.InvariantCulture) + ".xlsx");
                 Response.BinaryWrite(ms.ToArray());
                 Response.Flush();
 
@@ -448,25 +459,36 @@ ORDER BY o.VersionCode;",
             BindCandidateObjections();
         }
 
+        // Everyone's objections (@RegNo = '') or one candidate's, for the grid
+        // and its Excel. QuestionNo is the candidate's version's number;
+        // MasterQuestionNo is that question in the master key.
+        private static readonly string CandidateSql =
+            @"SELECT o.Regno, o.PaperCode, o.VersionCode, map.MasterQuestionNo, o.QuestionNo, o.KeyAnswer,
+                     " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS CandidateAnswer,
+                     ISNULL(cat.CategoryDescription, CAST(o.CategoryCode AS varchar(10))) AS Category,
+                     o.Remarks
+              FROM dbo.Objections o" + PaidActiveOnly + @"
+              LEFT JOIN dbo.Categories cat ON cat.CategoryCode = o.CategoryCode" + MasterQuestionJoin + @"
+              WHERE @RegNo = '' OR o.Regno = @RegNo
+              ORDER BY o.Regno, o.PaperCode, o.QuestionNo";
+
+        private DataTable CandidateObjections(string regNo)
+        {
+            return sh.ExecuteDataTable(CandidateSql,
+                new SqlParameter("@RegNo", SqlDbType.VarChar, 10) { Value = regNo });
+        }
+
         private void BindCandidateObjections()
         {
             string regNo = SearchedRegNo;
 
-            DataTable dt = sh.ExecuteDataTable(
-                @"SELECT o.Regno, o.PaperCode, o.VersionCode, o.QuestionNo, o.KeyAnswer,
-                         " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS ObjectionAnswer,
-                         ISNULL(cat.CategoryDescription, CAST(o.CategoryCode AS varchar(10))) AS Category,
-                         o.Remarks
-                  FROM dbo.Objections o" + PaidActiveOnly + @"
-                  LEFT JOIN dbo.Categories cat ON cat.CategoryCode = o.CategoryCode
-                  WHERE @RegNo = '' OR o.Regno = @RegNo
-                  ORDER BY o.Regno, o.PaperCode, o.QuestionNo",
-                new SqlParameter("@RegNo", SqlDbType.VarChar, 10) { Value = regNo });
+            DataTable dt = CandidateObjections(regNo);
 
             gvCandidateObjections.DataSource = dt;
             gvCandidateObjections.DataBind();
 
             int objections = dt.Rows.Count;
+            btnCandidateExcel.Visible = objections > 0;
 
             if (regNo.Length > 0)
             {
@@ -487,6 +509,28 @@ ORDER BY o.VersionCode;",
 
             ShowCandidateCount(Plural(objections, "objection") + " submitted (paid) by " +
                                Plural(candidates, "candidate") + ".", true);
+        }
+
+        /// <summary>
+        /// Every row of the list shown: everyone's objections, or the searched
+        /// candidate's (the search kept in ViewState, as for paging).
+        /// </summary>
+        protected void btnCandidateExcel_Click(object sender, EventArgs e)
+        {
+            string regNo = SearchedRegNo;
+            DataTable dt = CandidateObjections(regNo);
+
+            AdminAudit.Record(Context, AdminAudit.DownloadObjectionsExcel,
+                "Candidate wise objections, " + (regNo.Length == 0 ? "all candidates" : "Reg No " + regNo) +
+                ": " + dt.Rows.Count + " objections");
+
+            string[] headers = { "Reg. No.", "Paper Code", "Version Code", "Master Q.No", "Candidate Q.No",
+                                 "Key Answer", "Candidate Answer", "Category", "Remarks" };
+            string[] columns = { "Regno", "PaperCode", "VersionCode", "MasterQuestionNo", "QuestionNo",
+                                 "KeyAnswer", "CandidateAnswer", "Category", "Remarks" };
+
+            // RegNoPattern allows letters and digits only, so it is safe in the file name.
+            SendExcel(dt, headers, columns, "CandidateWiseObjections_" + (regNo.Length == 0 ? "All" : regNo));
         }
 
         private static string Plural(int count, string noun)

@@ -198,9 +198,16 @@
                     </div>
                 </asp:Panel>
 
-                <%-- Number of objections for the search (or for everyone) --%>
-                <div class="mb-3">
+                <%-- Number of objections for the search (or for everyone); the
+                     Excel holds every row of that list, not only the page shown. --%>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     <asp:Label ID="lblCandidateCount" runat="server" CssClass="fw-bold" />
+                    <asp:Button ID="btnCandidateExcel" runat="server"
+                        Text="Download all as Excel"
+                        CssClass="btn btn-success btn-sm"
+                        Visible="false"
+                        CausesValidation="false"
+                        OnClick="btnCandidateExcel_Click" />
                 </div>
 
                 <div class="table-responsive">
@@ -226,9 +233,10 @@
                             <asp:BoundField DataField="Regno" HeaderText="Reg. No." />
                             <asp:BoundField DataField="PaperCode" HeaderText="Paper Code" />
                             <asp:BoundField DataField="VersionCode" HeaderText="Version Code" />
-                            <asp:BoundField DataField="QuestionNo" HeaderText="Question No." />
+                            <asp:BoundField DataField="MasterQuestionNo" HeaderText="Master Q.No" />
+                            <asp:BoundField DataField="QuestionNo" HeaderText="Candidate Q.No" />
                             <asp:BoundField DataField="KeyAnswer" HeaderText="Key Answer" />
-                            <asp:BoundField DataField="ObjectionAnswer" HeaderText="Objection Answer" />
+                            <asp:BoundField DataField="CandidateAnswer" HeaderText="Candidate Answer" />
                             <asp:BoundField DataField="Category" HeaderText="Category" />
                             <asp:BoundField DataField="Remarks" HeaderText="Remarks"
                                 ItemStyle-CssClass="text-break" ItemStyle-Width="35%" />
