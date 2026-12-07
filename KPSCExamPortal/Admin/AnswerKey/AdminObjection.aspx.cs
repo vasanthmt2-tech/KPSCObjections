@@ -131,7 +131,7 @@ namespace KPSCExamPortal.Admin.AnswerKey
 
         /// <summary>
         /// Sends the rows as an .xlsx download named prefix_yyyyMMdd_HHmm.xlsx:
-        /// one bold header row, then the given columns in order.
+        /// a table (Payments\ExcelTable.cs) of the given columns in order.
         /// </summary>
         private void SendExcel(DataTable dt, string[] headers, string[] columns, string fileNamePrefix)
         {
@@ -140,22 +140,9 @@ namespace KPSCExamPortal.Admin.AnswerKey
             {
                 ClosedXML.Excel.IXLWorksheet sheet = workbook.Worksheets.Add("Objections");
 
-                for (int c = 0; c < headers.Length; c++)
-                {
-                    sheet.Cell(1, c + 1).SetValue(headers[c]);
-                    sheet.Cell(1, c + 1).Style.Font.Bold = true;
-                }
-
-                // Every value is written as text, so nothing a candidate typed can run as a formula.
-                for (int r = 0; r < dt.Rows.Count; r++)
-                {
-                    for (int c = 0; c < columns.Length; c++)
-                        sheet.Cell(r + 2, c + 1).SetValue(Convert.ToString(dt.Rows[r][columns[c]]));
-                }
-
-                sheet.SheetView.FreezeRows(1);
-                sheet.Columns().Width = 16;
-                sheet.Column(Array.IndexOf(columns, "Remarks") + 1).Width = 60;
+                ExcelTable.Write(sheet, headers, dt.Rows.Count,
+                    (r, c) => Convert.ToString(dt.Rows[r][columns[c]]),
+                    16, Array.IndexOf(columns, "Remarks"), 60);
 
                 workbook.SaveAs(ms);
 
@@ -674,23 +661,12 @@ ORDER BY s.SubjectCode, ka.QuestionNo, o.VersionCode;";
             {
                 ClosedXML.Excel.IXLWorksheet sheet = workbook.Worksheets.Add("Objections");
 
-                for (int c = 0; c < dt.Columns.Count; c++)
-                {
-                    sheet.Cell(1, c + 1).SetValue(dt.Columns[c].ColumnName);
-                    sheet.Cell(1, c + 1).Style.Font.Bold = true;
-                }
+                string[] headers = dt.Columns.Cast<DataColumn>().Select(col => col.ColumnName).ToArray();
 
-                for (int r = 0; r < dt.Rows.Count; r++)
-                {
-                    for (int c = 0; c < dt.Columns.Count; c++)
-                    {
-                        sheet.Cell(r + 2, c + 1).SetValue(Convert.ToString(dt.Rows[r][c]));
-                    }
-                }
-
-                sheet.SheetView.FreezeRows(1);
-                sheet.Columns().Width = 18;
-                sheet.Column(dt.Columns.Count).Width = 60;   // Remarks
+                // Remarks is the last column.
+                ExcelTable.Write(sheet, headers, dt.Rows.Count,
+                    (r, c) => Convert.ToString(dt.Rows[r][c]),
+                    18, headers.Length - 1, 60);
 
                 workbook.SaveAs(ms);
 

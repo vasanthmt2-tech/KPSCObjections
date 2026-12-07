@@ -459,6 +459,7 @@
       <DependentUpon>PaymentResponse.aspx</DependentUpon>
     </Compile>
     <Compile Include="ObjectionSession.cs" />
+    <Compile Include="Payments\ExcelTable.cs" />
     <Compile Include="Payments\ObjectionRules.cs" />
     <Compile Include="Payments\PaymentCallback.cs" />
     <Compile Include="Payments\PaymentService.cs" />

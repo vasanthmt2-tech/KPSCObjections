@@ -376,21 +376,10 @@ namespace KPSCExamPortal.Admin.Marks
             {
                 ClosedXML.Excel.IXLWorksheet sheet = workbook.Worksheets.Add("Objections");
 
-                for (int c = 0; c < ExcelHeaders.Length; c++)
-                {
-                    sheet.Cell(1, c + 1).SetValue(ExcelHeaders[c]);
-                    sheet.Cell(1, c + 1).Style.Font.Bold = true;
-                }
-
-                for (int r = 0; r < dt.Rows.Count; r++)
-                {
-                    for (int c = 0; c < ExcelColumns.Length; c++)
-                        sheet.Cell(r + 2, c + 1).SetValue(Convert.ToString(dt.Rows[r][ExcelColumns[c]]));
-                }
-
-                sheet.SheetView.FreezeRows(1);
-                sheet.Columns().Width = 16;
-                sheet.Column(Array.IndexOf(ExcelColumns, "Remarks") + 1).Width = 60;
+                // A table with Sl. No. and borders (Payments\ExcelTable.cs).
+                KPSCExamPortal.Payments.ExcelTable.Write(sheet, ExcelHeaders, dt.Rows.Count,
+                    (r, c) => Convert.ToString(dt.Rows[r][ExcelColumns[c]]),
+                    16, Array.IndexOf(ExcelColumns, "Remarks"), 60);
 
                 workbook.SaveAs(ms);
 

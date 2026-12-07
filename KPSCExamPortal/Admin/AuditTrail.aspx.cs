@@ -101,27 +101,15 @@ namespace KPSCExamPortal.Admin
             {
                 ClosedXML.Excel.IXLWorksheet sheet = workbook.Worksheets.Add("Audit trail");
                 string[] headers = { "Time", "Admin", "Action", "Details", "IP address" };
+                string[] columns = { "AuditTime", "AdminUser", "Action", "Details", "ClientIp" };
 
-                for (int c = 0; c < headers.Length; c++)
-                {
-                    sheet.Cell(1, c + 1).SetValue(headers[c]);
-                    sheet.Cell(1, c + 1).Style.Font.Bold = true;
-                }
-
-                // Every value is written as text, so nothing in Details can run as a formula.
-                for (int r = 0; r < dt.Rows.Count; r++)
-                {
-                    DataRow row = dt.Rows[r];
-                    sheet.Cell(r + 2, 1).SetValue(Convert.ToDateTime(row["AuditTime"]).ToString("dd-MMM-yyyy hh:mm:ss tt", CultureInfo.InvariantCulture));
-                    sheet.Cell(r + 2, 2).SetValue(Convert.ToString(row["AdminUser"]));
-                    sheet.Cell(r + 2, 3).SetValue(Convert.ToString(row["Action"]));
-                    sheet.Cell(r + 2, 4).SetValue(Convert.ToString(row["Details"]));
-                    sheet.Cell(r + 2, 5).SetValue(Convert.ToString(row["ClientIp"]));
-                }
-
-                sheet.SheetView.FreezeRows(1);
-                sheet.Columns().Width = 22;
-                sheet.Column(4).Width = 80;
+                // A table with Sl. No. and borders; every value is text, so
+                // nothing in Details can run as a formula. Details is wide.
+                KPSCExamPortal.Payments.ExcelTable.Write(sheet, headers, dt.Rows.Count,
+                    (r, c) => c == 0
+                        ? Convert.ToDateTime(dt.Rows[r]["AuditTime"]).ToString("dd-MMM-yyyy hh:mm:ss tt", CultureInfo.InvariantCulture)
+                        : Convert.ToString(dt.Rows[r][columns[c]]),
+                    22, 3, 80);
 
                 workbook.SaveAs(ms);
 
