@@ -227,6 +227,7 @@ ORDER BY
 
             // Documents that could not be cleaned are left out and listed in the zip.
             List<string> skipped = new List<string>();
+            int added = 0;
 
             using (MemoryStream ms = new MemoryStream())
             {
@@ -313,8 +314,16 @@ ORDER BY o.VersionCode;",
                                     entryStream.Write(pdfData, 0, pdfData.Length);
                                 }
                                 count++;
+                                added++;
                             }
                         }
+
+                    // Nothing to send: say so instead of downloading an empty zip.
+                    if (added == 0 && skipped.Count == 0)
+                    {
+                        ShowAlert("There are no documents for this Q.No.");
+                        return;
+                    }
 
                     if (skipped.Count > 0)
                     {
@@ -345,6 +354,12 @@ ORDER BY o.VersionCode;",
 
                 HttpContext.Current.ApplicationInstance.CompleteRequest();
             }
+        }
+
+        private void ShowAlert(string message)
+        {
+            ScriptManager.RegisterStartupScript(this, GetType(), "alert",
+                "alert('" + HttpUtility.JavaScriptStringEncode(message) + "');", true);
         }
 
         protected void lnkObjectionSummary_Click(object sender, EventArgs e)

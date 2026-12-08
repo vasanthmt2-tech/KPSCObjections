@@ -166,6 +166,7 @@ namespace KPSCExamPortal.Admin.Marks
         {
             // Documents that could not be cleaned are left out and listed in the zip.
             List<string> skipped = new List<string>();
+            int added = 0;
 
             using (MemoryStream ms = new MemoryStream())
             {
@@ -215,7 +216,17 @@ namespace KPSCExamPortal.Admin.Marks
                             {
                                 entryStream.Write(pdfData, 0, pdfData.Length);
                             }
+
+                            added++;
                         }
+                    }
+
+                    // Nothing to send: say so instead of downloading an empty zip.
+                    if (added == 0 && skipped.Count == 0)
+                    {
+                        System.Web.UI.ScriptManager.RegisterStartupScript(this, GetType(), "alert",
+                            "alert('There are no documents for this paper.');", true);
+                        return;
                     }
 
                     if (skipped.Count > 0)
