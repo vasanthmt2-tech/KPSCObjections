@@ -3,16 +3,18 @@
 The Exam Portal (KPSCExamPortal) replaces the old portal as the IIS application
 **`Objections`** at `https://kpsc.karnataka.gov.in/Objections/`.
 
-Publish folder (Release build of commit 3fc8997): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-10`.
+Publish folder (Release build of commit 5ec3b52): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-10_2`.
 It replaces the earlier `ExamPortal_Prod_2026-12-06_2`, `ExamPortal_Prod_2026-12-07`
-to `_5` and `ExamPortal_Prod_2026-12-08` folders. Changes since 12-06: Master Q.No, Candidate Q.No and Candidate Answer
-in Objection Details and Candidate Wise Objections (with an Excel of the latter), paper
+to `_5`, `ExamPortal_Prod_2026-12-08` and `ExamPortal_Prod_2026-12-10` folders.
+Changes since 12-06: Master Q.No, Candidate Q.No and Candidate Answer in Objection Details and Candidate Wise Objections (with an Excel of the latter), paper
 names in Uploaded Key Answer Documents, the menu order (ANSWER KEY OBJECTIONS), a
 Sl. No. column in every list, and every admin Excel laid out as a bordered table with
 Sl. No., dashboard shares under 1% shown with two decimals (no longer "0%"), an
 alert in place of an empty zip when a question has no documents, the result page's
-marks per paper, and result totals with three decimals.
-From `2026-12-08` only `bin\KPSCExamPortal.dll` and `Web.config` changed (`Web.config`
+marks per paper, result totals with three decimals, and the subject instead of the
+paper code in Candidate Wise Objections.
+From `2026-12-10` only `bin\KPSCExamPortal.dll` and `Admin\AnswerKey\AdminObjection.aspx`
+changed. From `2026-12-08` to `2026-12-10` only `bin\KPSCExamPortal.dll` and `Web.config` changed (`Web.config`
 gained `Marks.P1` and `Marks.P2`; without them the result page marks +2 / -0.5).
 **Also run `Database/migrations/019_MarksObtDecimals.sql` on the server's database**,
 then upload any P1 result file uploaded before it again.
