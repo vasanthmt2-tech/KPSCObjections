@@ -465,12 +465,13 @@ ORDER BY o.VersionCode;",
         // and its Excel. QuestionNo is the candidate's version's number;
         // MasterQuestionNo is that question in the master key.
         private static readonly string CandidateSql =
-            @"SELECT o.Regno, o.PaperCode, o.VersionCode, map.MasterQuestionNo, o.QuestionNo, o.KeyAnswer,
+            @"SELECT o.Regno, ISNULL(s.SubjectDescription, o.PaperCode) AS SubjectDesc, o.VersionCode, map.MasterQuestionNo, o.QuestionNo, o.KeyAnswer,
                      " + ObjectionRules.AnswerTextSql("o.ObjectionAnswer") + @" AS CandidateAnswer,
                      ISNULL(cat.CategoryDescription, CAST(o.CategoryCode AS varchar(10))) AS Category,
                      o.Remarks
               FROM dbo.Objections o" + PaidActiveOnly + @"
-              LEFT JOIN dbo.Categories cat ON cat.CategoryCode = o.CategoryCode" + MasterQuestionJoin + @"
+              LEFT JOIN dbo.Categories cat ON cat.CategoryCode = o.CategoryCode
+              LEFT JOIN dbo.Subject s ON s.PaperCode = o.PaperCode AND s.ExamCode = c.ExamCode" + MasterQuestionJoin + @"
               WHERE @RegNo = '' OR o.Regno = @RegNo
               ORDER BY o.Regno, o.PaperCode, o.QuestionNo";
 
@@ -526,9 +527,9 @@ ORDER BY o.VersionCode;",
                 "Candidate wise objections, " + (regNo.Length == 0 ? "all candidates" : "Reg No " + regNo) +
                 ": " + dt.Rows.Count + " objections");
 
-            string[] headers = { "Reg. No.", "Paper Code", "Version Code", "Master Q.No", "Candidate Q.No",
+            string[] headers = { "Reg. No.", "Subject", "Version Code", "Master Q.No", "Candidate Q.No",
                                  "Key Answer", "Candidate Answer", "Category", "Remarks" };
-            string[] columns = { "Regno", "PaperCode", "VersionCode", "MasterQuestionNo", "QuestionNo",
+            string[] columns = { "Regno", "SubjectDesc", "VersionCode", "MasterQuestionNo", "QuestionNo",
                                  "KeyAnswer", "CandidateAnswer", "Category", "Remarks" };
 
             // RegNoPattern allows letters and digits only, so it is safe in the file name.

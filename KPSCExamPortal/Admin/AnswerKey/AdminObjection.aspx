@@ -239,7 +239,7 @@
                             </asp:TemplateField>
 
                             <asp:BoundField DataField="Regno" HeaderText="Reg. No." />
-                            <asp:BoundField DataField="PaperCode" HeaderText="Paper Code" />
+                            <asp:BoundField DataField="SubjectDesc" HeaderText="Subject" />
                             <asp:BoundField DataField="VersionCode" HeaderText="Version Code" />
                             <asp:BoundField DataField="MasterQuestionNo" HeaderText="Master Q.No" />
                             <asp:BoundField DataField="QuestionNo" HeaderText="Candidate Q.No" />
