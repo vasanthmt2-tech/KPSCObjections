@@ -165,9 +165,7 @@ namespace KPSCExamPortal.Results
 
             html.Append("<p class=\"small text-muted mb-0\">").Append(Html(scheme.Describe())).Append("</p>");
 
-            html.Append("</div><div class=\"modal-footer\">")
-                .Append("<button type=\"button\" class=\"btn btn-secondary\" data-bs-dismiss=\"modal\">Close</button>")
-                .Append("</div></div></div></div>");
+            html.Append("</div></div></div></div>");
 
             return html.ToString();
         }
