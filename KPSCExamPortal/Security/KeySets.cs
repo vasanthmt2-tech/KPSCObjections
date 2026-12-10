@@ -85,6 +85,15 @@ namespace KPSCExamPortal.Security
         /// </summary>
         public static string FileSets(string paperCode, System.Func<int, string> header, out string error)
         {
+            // A result file (S.No, RegNo, Version, ...) is easy to pick by
+            // mistake here: say where it belongs instead of "Expected: M".
+            if (NormalizeHeader(header(2)).Replace(".", "") == "REGNO")
+            {
+                error = "This is a result file (candidates' answers and marks), not a key answer file. " +
+                        "Upload it in UPLOAD RESULTS.";
+                return null;
+            }
+
             bool fourSets = NormalizeHeader(header(3 + 4)).Length == 0;
             string letters = Letters(paperCode, fourSets);
 

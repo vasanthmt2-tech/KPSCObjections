@@ -355,7 +355,7 @@ namespace KPSCExamPortal.Admin.Results
                                   Incorrect  int NOT NULL,
                                   NA         int NOT NULL,
                                   LeftBlank  int NOT NULL,
-                                  MarksObt   decimal(7,2) NOT NULL,
+                                  MarksObt   decimal(8,3) NOT NULL,
                                   [Rank]     int NULL,
                                   PRIMARY KEY (RegNo, Paper)
                               )");
@@ -554,6 +554,11 @@ namespace KPSCExamPortal.Admin.Results
                 marks < -1000 || marks > 1000)
             {
                 errors.Add(RowError(rowNumber, "MarksObt. must be a number."));
+            }
+            else if (decimal.Round(marks, 3) != marks)
+            {
+                // Stored with three decimals (38.625); more would be rounded silently.
+                errors.Add(RowError(rowNumber, "MarksObt. must have at most 3 decimal places."));
             }
 
             if (at(112).Length > 0 && !hasRank)

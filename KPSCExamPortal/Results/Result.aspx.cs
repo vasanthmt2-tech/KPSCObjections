@@ -53,8 +53,9 @@ namespace KPSCExamPortal.Results
             StringBuilder html = new StringBuilder();
 
             html.Append("<div class=\"table-responsive\"><table class=\"table table-bordered table-striped mb-3\"><tbody>")
-                .Append("<tr><td class=\"w-25\">Name</td><td>").Append(Html(candidate.Name)).Append("</td></tr>")
-                .Append("<tr><td>Registration No.</td><td>").Append(Html(candidate.RegNo)).Append("</td></tr>")
+                // Columns only as wide as their text; the name takes the rest.
+                .Append("<tr><td class=\"text-nowrap\">Registration No.</td><td class=\"text-nowrap\">").Append(Html(candidate.RegNo))
+                .Append("</td><td class=\"text-nowrap\">Name</td><td class=\"w-100\">").Append(Html(candidate.Name)).Append("</td></tr>")
                 .Append("</tbody></table></div>");
 
             // dbo.OmrResult is in the layout of the OMR result file (Q1..Q100 as
@@ -108,6 +109,7 @@ namespace KPSCExamPortal.Results
         private string BuildPopup(string modalId, DataRow r, string paper, string version, string[] answers)
         {
             Dictionary<int, string> key = KeyForVersion(paper, version);
+            MarkScheme scheme = MarkScheme.For(candidate.ExamCode, paper);
             // Questions are shown in blocks of 25 side by side: 1-25, 26-50, 51-75, 76-100.
             const int rowsPerBlock = 25;
             int blocks = Math.Max(1, (answers.Length + rowsPerBlock - 1) / rowsPerBlock);
@@ -139,7 +141,7 @@ namespace KPSCExamPortal.Results
             {
                 html.Append("<tr>");
                 for (int block = 0; block < blocks; block++)
-                    AppendQuestion(html, i + block * rowsPerBlock, answers, key);
+                    AppendQuestion(html, i + block * rowsPerBlock, answers, key, scheme);
                 html.Append("</tr>");
             }
 
@@ -161,8 +163,7 @@ namespace KPSCExamPortal.Results
                 .Append("<td>").Append(Html(OmrKey.Format(Convert.ToDecimal(r["MarksObt"])))).Append("</td>")
                 .Append("</tr></tbody></table></div>");
 
-            html.Append("<p class=\"small text-muted mb-0\">Marks: correct answer +2, wrong answer or question left blank -0.5, ")
-                .Append("not attempted (5th circle) 0. GRACE: +2 for every candidate.</p>");
+            html.Append("<p class=\"small text-muted mb-0\">").Append(Html(scheme.Describe())).Append("</p>");
 
             html.Append("</div><div class=\"modal-footer\">")
                 .Append("<button type=\"button\" class=\"btn btn-secondary\" data-bs-dismiss=\"modal\">Close</button>")
@@ -182,7 +183,7 @@ namespace KPSCExamPortal.Results
             return answers.ToArray();
         }
 
-        private static void AppendQuestion(StringBuilder html, int index, string[] answers, Dictionary<int, string> key)
+        private static void AppendQuestion(StringBuilder html, int index, string[] answers, Dictionary<int, string> key, MarkScheme scheme)
         {
             if (index >= answers.Length)
             {
@@ -198,7 +199,7 @@ namespace KPSCExamPortal.Results
             html.Append("<td class=\"result-qno\">").Append(questionNo).Append("</td>")
                 .Append("<td>").Append(Html(marked)).Append("</td>")
                 .Append("<td>").Append(hasKey ? Html(keyAnswer) : "-").Append("</td>")
-                .Append("<td>").Append(hasKey ? Html(OmrKey.Format(OmrKey.Marks(marked, keyAnswer))) : "").Append("</td>");
+                .Append("<td>").Append(hasKey ? Html(OmrKey.Format(OmrKey.Marks(marked, keyAnswer, scheme))) : "").Append("</td>");
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Configuration;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -17,16 +18,16 @@ namespace KPSCExamPortal.Results
     /// blank: nothing shaded) or anything else the scanner reported (for
     /// example two circles shaded).
     ///
-    ///   GRACE                       +2 for everyone
+    ///   GRACE                       the correct-answer marks, for everyone
     ///   5th circle                   0
-    ///   left blank                  -0.5
-    ///   one of the accepted answers +2
-    ///   anything else               -0.5
+    ///   left blank                  the left-blank marks
+    ///   one of the accepted answers the correct-answer marks
+    ///   anything else               the wrong-answer marks
+    ///
+    /// The marks are set per paper in Web.config (see <see cref="MarkScheme"/>).
     /// </summary>
     public static class OmrKey
     {
-        public const decimal CorrectMarks = 2m;
-        public const decimal WrongMarks = -0.5m;
         public const string Grace = "GRACE";
         public const string NotAttempted = "5";
 
@@ -83,27 +84,87 @@ namespace KPSCExamPortal.Results
         /// Marks for one question, or null for the 5th circle (shown as an
         /// empty cell, as no marks are given or taken).
         /// </summary>
-        public static decimal? Marks(string markedAnswer, string keyAnswer)
+        public static decimal? Marks(string markedAnswer, string keyAnswer, MarkScheme scheme)
         {
             string key = (keyAnswer ?? "").Trim().ToUpperInvariant();
             string marked = (markedAnswer ?? "").Trim();
 
             if (key == Grace)
-                return CorrectMarks;
+                return scheme.Correct;
 
             if (marked == NotAttempted)
                 return null;
 
             if (marked.Length == 0)
-                return WrongMarks;
+                return scheme.LeftBlank;
 
-            return key.Split('/').Contains(marked) ? CorrectMarks : WrongMarks;
+            return key.Split('/').Contains(marked) ? scheme.Correct : scheme.Wrong;
         }
 
-        /// <summary>"2", "-0.5" or "" for the result popup.</summary>
+        /// <summary>"1.5", "-0.375", "0" or "" for the result page.</summary>
         public static string Format(decimal? marks)
         {
-            return marks.HasValue ? marks.Value.ToString("0.##", CultureInfo.InvariantCulture) : "";
+            return marks.HasValue ? marks.Value.ToString("0.###", CultureInfo.InvariantCulture) : "";
+        }
+    }
+
+    /// <summary>
+    /// The marks for one question of a paper: correct answer, wrong answer and
+    /// left blank. Web.config sets them as "correct;wrong;left blank", for
+    /// example <c>Marks.P1 = "1.5;0;-0.375"</c>; <c>Marks.&lt;ExamCode&gt;.P1</c>
+    /// sets them for one examination only. A paper with no setting uses
+    /// +2, -0.5, -0.5.
+    /// </summary>
+    public sealed class MarkScheme
+    {
+        public decimal Correct { get; private set; }
+        public decimal Wrong { get; private set; }
+        public decimal LeftBlank { get; private set; }
+
+        public static MarkScheme For(string examCode, string paper)
+        {
+            string value = ConfigurationManager.AppSettings["Marks." + examCode + "." + paper] ??
+                           ConfigurationManager.AppSettings["Marks." + paper];
+
+            MarkScheme scheme = Parse(value);
+
+            if (scheme == null && value != null)
+                throw new ConfigurationErrorsException(
+                    "Web.config: the Marks setting for " + paper + " must be \"correct;wrong;left blank\", for example \"1.5;0;-0.375\".");
+
+            return scheme ?? new MarkScheme { Correct = 2m, Wrong = -0.5m, LeftBlank = -0.5m };
+        }
+
+        private static MarkScheme Parse(string value)
+        {
+            if (value == null)
+                return null;
+
+            string[] parts = value.Split(';');
+            decimal[] marks = new decimal[3];
+
+            if (parts.Length != 3)
+                return null;
+
+            for (int i = 0; i < 3; i++)
+                if (!decimal.TryParse(parts[i].Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out marks[i]))
+                    return null;
+
+            return new MarkScheme { Correct = marks[0], Wrong = marks[1], LeftBlank = marks[2] };
+        }
+
+        /// <summary>The rule in words, for under the result popup.</summary>
+        public string Describe()
+        {
+            return "Marks: correct answer " + Signed(Correct) +
+                   ", wrong answer " + Signed(Wrong) +
+                   ", question left blank " + Signed(LeftBlank) +
+                   ", not attempted (5th circle) 0. GRACE: " + Signed(Correct) + " for every candidate.";
+        }
+
+        private static string Signed(decimal marks)
+        {
+            return (marks > 0 ? "+" : "") + OmrKey.Format(marks);
         }
     }
 }
