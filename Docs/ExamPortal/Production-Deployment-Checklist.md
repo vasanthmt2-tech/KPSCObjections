@@ -3,15 +3,19 @@
 The Exam Portal (KPSCExamPortal) replaces the old portal as the IIS application
 **`Objections`** at `https://kpsc.karnataka.gov.in/Objections/`.
 
-Publish folder (Release build of commit 2563338): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-08`.
-It replaces the earlier `ExamPortal_Prod_2026-12-06_2` and `ExamPortal_Prod_2026-12-07`
-to `_5` folders. Changes since 12-06: Master Q.No, Candidate Q.No and Candidate Answer
+Publish folder (Release build of commit 3fc8997): `C:\Vasanth\2026\ExamPortal_Prod_2026-12-10`.
+It replaces the earlier `ExamPortal_Prod_2026-12-06_2`, `ExamPortal_Prod_2026-12-07`
+to `_5` and `ExamPortal_Prod_2026-12-08` folders. Changes since 12-06: Master Q.No, Candidate Q.No and Candidate Answer
 in Objection Details and Candidate Wise Objections (with an Excel of the latter), paper
 names in Uploaded Key Answer Documents, the menu order (ANSWER KEY OBJECTIONS), a
 Sl. No. column in every list, and every admin Excel laid out as a bordered table with
-Sl. No., dashboard shares under 1% shown with two decimals (no longer "0%"), and an
-alert in place of an empty zip when a question has no documents.
-From `_5` only `bin\KPSCExamPortal.dll` changed.
+Sl. No., dashboard shares under 1% shown with two decimals (no longer "0%"), an
+alert in place of an empty zip when a question has no documents, the result page's
+marks per paper, and result totals with three decimals.
+From `2026-12-08` only `bin\KPSCExamPortal.dll` and `Web.config` changed (`Web.config`
+gained `Marks.P1` and `Marks.P2`; without them the result page marks +2 / -0.5).
+**Also run `Database/migrations/019_MarksObtDecimals.sql` on the server's database**,
+then upload any P1 result file uploaded before it again.
 It has no `connectionStrings.config` or `appSettings.secrets.config` (the project
 publishes the laptop's copies; they were deleted from this folder). Its
 `UploadedKeyAnswers` holds the two SAAD (HK) provisional key files the backup's
@@ -25,7 +29,8 @@ provisional key (100 questions per paper) and the admin user; no objections or p
 ## Two ways to move the database
 
 - **A. Restore the laptop copy** (the plan): it brings the examinations, papers,
-  candidates and admin user, and already has every migration. On the server, in SSMS,
+  candidates and admin user, and already has every migration but 019 (run it after the
+  restore). On the server, in SSMS,
   run `Database/Restore-LaptopBackupOnServer.sql` with the application pool stopped,
   in place of steps 3 and 8 below. It refuses to replace a database that holds
   objections, payments or marks objections, and backs up the one it replaces.
@@ -68,6 +73,8 @@ The Release build already has: HTTPS only (`RequireHttps=true`), debug off, both
        And `018_RemoveResultWindow.sql`: it changes nothing here (it only removes a
        result window that production never had), so it is safe at any time. There is
        no 016: that script was withdrawn before release.
+       And `019_MarksObtDecimals.sql`: result totals then keep three decimals (38.625).
+       It is safe at any time.
        **Not 013, 014 and 017 yet:** the build running now still reads the mobile
        numbers 013 drops and the table name 014 changes, and 017 needs the table
        014 renames. They run in step 8, while the application pool is stopped.

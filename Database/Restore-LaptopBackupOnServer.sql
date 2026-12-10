@@ -26,8 +26,8 @@
       guide 4.3): read, write, execute, and no changes to the audit trail.
     - Shows what the restored database holds.
 
-  The backup already has every migration (001 to 018; there is no 016),
-  so no migration script is run after it.
+  The backup already has migrations 001 to 018 (there is no 016). After the
+  restore, run migrations/019_MarksObtDecimals.sql.
 
   Way back: restore the KPSC_OBJECTIONS_before-restore_<date>.bak this
   script made, the same way.
